@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/bubbleRoot"
+    android:layout_width="54dp"
+    android:layout_height="54dp"
+    android:background="@drawable/bg_bubble"
+    android:contentDescription="@string/cd_expand_remote"
+    android:padding="12dp">
+
+    <ImageView
+        android:id="@+id/ivBubbleIcon"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@string/cd_expand_remote"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_tile_dpad" />
+
+</FrameLayout>

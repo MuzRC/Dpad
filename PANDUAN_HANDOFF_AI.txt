@@ -3,7 +3,7 @@ PANDUAN HANDOFF AI — PROJEK: MuzRC/Dpad (Dpad Android)
 ========================================================================
 Repositori : https://github.com/MuzRC/Dpad
 Branch     : main
-Kemaskini  : 2026-12-18 (Fasa 1 - Struktur Asas Android & CI/CD)
+Kemaskini  : 2026-12-18 (Fasa 2 - Enjin Accessibility, Remote Terapung & Tile)
 Penerangan : Aplikasi Remote TV terapung (floating overlay) untuk
              telefon Android bagi mengawal aplikasi Android TV pada
              peranti yang sama.
@@ -40,14 +40,40 @@ STRUKTUR FAIL REPOSITORI (tree)
 │           │       └── muzrc
 │           │           └── dpad
 │           │               ├── MainActivity.kt
-│           │               └── data
-│           │                   └── DpadPrefs.kt
+│           │               ├── data
+│           │               │   └── DpadPrefs.kt
+│           │               ├── overlay
+│           │               │   └── FloatingRemoteOverlay.kt
+│           │               └── service
+│           │                   ├── DpadAccessibilityService.kt
+│           │                   └── DpadTileService.kt
 │           └── res
 │               ├── drawable
+│               │   ├── bg_action_btn.xml
+│               │   ├── bg_bubble.xml
+│               │   ├── bg_dpad_btn.xml
+│               │   ├── bg_dpad_ring.xml
+│               │   ├── bg_ok_btn.xml
+│               │   ├── bg_remote_panel.xml
+│               │   ├── ic_arrow_down.xml
+│               │   ├── ic_arrow_left.xml
+│               │   ├── ic_arrow_right.xml
+│               │   ├── ic_arrow_up.xml
+│               │   ├── ic_back.xml
+│               │   ├── ic_close.xml
+│               │   ├── ic_drag_handle.xml
+│               │   ├── ic_home.xml
 │               │   ├── ic_launcher_background.xml
-│               │   └── ic_launcher_foreground.xml
+│               │   ├── ic_launcher_foreground.xml
+│               │   ├── ic_minimize.xml
+│               │   ├── ic_tile_dpad.xml
+│               │   ├── ic_vol_down.xml
+│               │   ├── ic_vol_mute.xml
+│               │   └── ic_vol_up.xml
 │               ├── layout
-│               │   └── activity_main.xml
+│               │   ├── activity_main.xml
+│               │   ├── overlay_remote_bubble.xml
+│               │   └── overlay_remote_panel.xml
 │               ├── mipmap-anydpi-v26
 │               │   ├── ic_launcher.xml
 │               │   └── ic_launcher_round.xml
@@ -56,6 +82,7 @@ STRUKTUR FAIL REPOSITORI (tree)
 │               │   ├── strings.xml
 │               │   └── themes.xml
 │               └── xml
+│                   ├── dpad_accessibility_service.xml
 │                   └── file_paths.xml
 ├── build.gradle.kts
 ├── gradle.properties
@@ -97,13 +124,13 @@ Arahan ini dilarang dipadam.
 SEMAKAN PERATURAN 8 (IN-APP MANUAL UPDATER)
 ========================================================================
 - Status Semasa : BELUM DIBINA (dijadualkan pada Fasa 3).
-- Persediaan Fasa 1:
+- Persediaan Sedia Ada (Fasa 1 & Fasa 2):
   * Workflow .github/workflows/android-release.yml sudah menjana &
     mengemaskini version.json serta muat naik Dpad-vX.Y.Z-signed.apk.
   * Kebenaran REQUEST_INSTALL_PACKAGES, FOREGROUND_SERVICE,
     FOREGROUND_SERVICE_DATA_SYNC, WAKE_LOCK, POST_NOTIFICATIONS serta
     FileProvider (res/xml/file_paths.xml) dan BuildConfig.GITHUB_REPO
-    sudah disediakan.
+    sudah tersedia dalam AndroidManifest.xml.
 
 ========================================================================
 REKOD STATUS KERJA
@@ -112,28 +139,43 @@ REKOD STATUS KERJA
 [1] SUDAH DILAKSANAKAN
 - Fasa 0: Mencipta repositori GitHub MuzRC/Dpad, menetapkan semua
   GitHub Actions Secrets, dan menyediakan PANDUAN_HANDOFF_AI.txt.
-- Fasa 1: Menjana struktur asas projek Android Kotlin + Gradle 8.10.2
-  (AGP 8.7.3, Kotlin 2.0.21, JDK 21, ViewBinding, R8/ProGuard),
-  menyesuaikan .github/workflows/android-release.yml untuk MuzRC/Dpad
-  (tanpa Rust, auto-versioning, Gemini 3.5 Flash Lite release notes,
-  zipalign/apksigner, GitHub Release & version.json), DpadPrefs.kt,
-  kerangka MainActivity.kt, sumber tema gelap, ikon pelancar adaptif,
+- Fasa 1: Menjana struktur asas projek Android Kotlin + Gradle 8.10.2,
+  menyesuaikan .github/workflows/android-release.yml untuk MuzRC/Dpad,
+  DpadPrefs.kt, kerangka MainActivity.kt, tema gelap, ikon pelancar,
   dan file_paths.xml.
+- Fasa 2: Membina teras fungsi Remote TV Terapung:
+  * DpadAccessibilityService.kt (GLOBAL_ACTION_DPAD_UP/DOWN/LEFT/RIGHT/
+    CENTER untuk Android 13+, GLOBAL_ACTION_BACK, GLOBAL_ACTION_HOME,
+    Volume +/-/Mute via AudioManager, auto-muncul ikut pakej app TV,
+    sinkronisasi DpadPrefs & Quick Settings Tile).
+  * FloatingRemoteOverlay.kt (TYPE_ACCESSIBILITY_OVERLAY tidak curi
+    fokus, bulatan D-Pad 4 arah + OK, tekan-tahan auto-repeat boleh
+    laras, Back, Home, Volume +/-/Mute, mod bubble/sorok, seret posisi
+    dengan had sempadan potret/landskap, skala & kelutsinaran langsung,
+    maklum balas getaran haptik).
+  * DpadTileService.kt (Quick Settings Tile dengan sokongan PendingIntent
+    Android 14+ untuk buka Accessibility Settings atau toggle remote).
+  * Reka bentuk XML & ikon vektor (overlay_remote_panel.xml,
+    overlay_remote_bubble.xml, dpad_accessibility_service.xml,
+    drawable bentuk & ikon) serta kemaskini AndroidManifest.xml dan
+    strings.xml.
 
 [2] SEDANG DILAKSANAKAN
-- Menunggu pengesahan pengguna untuk memulakan Fasa 2 (Enjin
-  AccessibilityService, Floating Remote TV Overlay & Quick Settings Tile).
+- Menunggu pengesahan pengguna untuk memulakan Fasa 3 (UI Tetapan
+  MainActivity + Pemilih App TV Auto-Muncul + Butang Update Manual
+  skrin-off & auto-install anti-freeze).
 
 [3] DALAM PERANCANGAN
-- Fasa 2: DpadAccessibilityService (GLOBAL_ACTION_DPAD_UP/DOWN/LEFT/
-          RIGHT/CENTER, BACK, HOME), FloatingRemoteOverlay (D-Pad 4 arah,
-          OK, tekan-tahan auto-repeat, Back, Home, Volume +/-/Mute via
-          AudioManager, mod bubble/sorok, seret posisi, laras saiz &
-          kelutsinaran, auto-muncul ikut senarai app TV), DpadTileService
-          (Quick Settings Tile), dan kemaskini AndroidManifest.xml.
-- Fasa 3: UI Tetapan penuh dalam MainActivity (status izin Accessibility,
-          suis on/off, slider saiz/opacity/kelajuan repeat, pemilih app
-          TV auto-muncul, sokongan dwibahasa BM/EN) + Butang Update
-          Manual dalam app (Foreground Service + PARTIAL_WAKE_LOCK untuk
-          muat turun berterusan walau skrin off, auto-install selepas
-          muat turun tanpa install freeze, integrasi version.json GitHub).
+- Fasa 3:
+  * UI Tetapan penuh dalam MainActivity (kad status izin Accessibility
+    + butang terus ke Settings, suis hidup/mati remote, mod bubble,
+    slider saiz / kelutsinaran / kelajuan auto-repeat, suis butang
+    volume & getaran haptik, pemilih senarai app TV untuk mod
+    auto-muncul).
+  * Sistem In-App Manual Updater (Peraturan 8): Butang "Semak & Muat
+    Turun Kemaskini" dalam app yang baca version.json dari GitHub,
+    jalankan Foreground Service (dataSync) + PARTIAL_WAKE_LOCK supaya
+    muat turun berjalan berterusan walau skrin off, semak integriti
+    fail APK, dan auto-lancarkan pemasangan (PackageInstaller /
+    FileProvider intent yang tidak menyebabkan install freeze) serta
+    rekod butang pasang semula jika skrin sedang padam semasa selesai.

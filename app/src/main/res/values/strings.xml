@@ -5,4 +5,32 @@
     <string name="version_format">Versi %1$s (Build %2$d)</string>
     <string name="android_supported_dpad">Android 13+ dikesan — Kawalan D-Pad rasmi disokong penuh.</string>
     <string name="android_limited_dpad">Android 12 ke bawah — Hanya butang asas disokong tanpa Android 13+.</string>
+
+    <string name="accessibility_service_label">Dpad Remote TV</string>
+    <string name="accessibility_service_description">Membolehkan Dpad memaparkan remote TV terapung dan menghantar input butang arah (D-Pad), OK, Back, dan Home ke aplikasi Android TV pada peranti ini tanpa membaca data peribadi anda.</string>
+
+    <string name="tile_label">Remote Dpad</string>
+    <string name="tile_subtitle_active">Aktif</string>
+    <string name="tile_subtitle_inactive">Dipadam</string>
+    <string name="tile_subtitle_permission">Perlu Izin</string>
+
+    <string name="dpad_requires_android_13">Butang arah D-Pad rasmi memerlukan Android 13 ke atas.</string>
+    <string name="accessibility_needed_toast">Aktifkan servis Accessibility Dpad Remote TV terlebih dahulu.</string>
+
+    <string name="cd_drag_remote">Seret posisi remote</string>
+    <string name="cd_minimize_remote">Kecilkan remote ke ikon bulat</string>
+    <string name="cd_close_remote">Tutup remote terapung</string>
+    <string name="cd_expand_remote">Buka semula remote Dpad</string>
+    <string name="cd_dpad_up">Atas</string>
+    <string name="cd_dpad_down">Bawah</string>
+    <string name="cd_dpad_left">Kiri</string>
+    <string name="cd_dpad_right">Kanan</string>
+    <string name="cd_dpad_ok">OK / Pilih</string>
+    <string name="cd_btn_back">Kembali</string>
+    <string name="cd_btn_home">Utama</string>
+    <string name="cd_btn_vol_down">Kurangkan bunyi</string>
+    <string name="cd_btn_vol_mute">Senyapkan bunyi</string>
+    <string name="cd_btn_vol_up">Kuatkan bunyi</string>
+    <string name="remote_header_title">DPAD TV</string>
+    <string name="btn_ok_text">OK</string>
 </resources>

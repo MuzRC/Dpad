@@ -1,0 +1,211 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/remoteRoot"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_remote_panel"
+    android:gravity="center_horizontal"
+    android:orientation="vertical"
+    android:padding="12dp">
+
+    <!-- Drag Header & Window Controls -->
+    <LinearLayout
+        android:id="@+id/layoutDragHeader"
+        android:layout_width="match_parent"
+        android:layout_height="32dp"
+        android:contentDescription="@string/cd_drag_remote"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ImageView
+            android:id="@+id/ivDragHandle"
+            android:layout_width="18dp"
+            android:layout_height="18dp"
+            android:contentDescription="@string/cd_drag_remote"
+            android:src="@drawable/ic_drag_handle" />
+
+        <TextView
+            android:id="@+id/tvHeaderTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:letterSpacing="0.08"
+            android:text="@string/remote_header_title"
+            android:textColor="@color/text_secondary"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+
+        <ImageButton
+            android:id="@+id/btnMinimize"
+            android:layout_width="30dp"
+            android:layout_height="30dp"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/cd_minimize_remote"
+            android:padding="5dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_minimize" />
+
+        <ImageButton
+            android:id="@+id/btnClose"
+            android:layout_width="30dp"
+            android:layout_height="30dp"
+            android:layout_marginStart="2dp"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/cd_close_remote"
+            android:padding="5dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_close" />
+    </LinearLayout>
+
+    <!-- Circular 4-Way D-Pad + OK Center -->
+    <FrameLayout
+        android:id="@+id/dpadContainer"
+        android:layout_width="180dp"
+        android:layout_height="180dp"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/bg_dpad_ring">
+
+        <ImageButton
+            android:id="@+id/btnUp"
+            android:layout_width="50dp"
+            android:layout_height="50dp"
+            android:layout_gravity="top|center_horizontal"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_dpad_btn"
+            android:contentDescription="@string/cd_dpad_up"
+            android:padding="10dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_arrow_up" />
+
+        <ImageButton
+            android:id="@+id/btnDown"
+            android:layout_width="50dp"
+            android:layout_height="50dp"
+            android:layout_gravity="bottom|center_horizontal"
+            android:layout_marginBottom="8dp"
+            android:background="@drawable/bg_dpad_btn"
+            android:contentDescription="@string/cd_dpad_down"
+            android:padding="10dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_arrow_down" />
+
+        <ImageButton
+            android:id="@+id/btnLeft"
+            android:layout_width="50dp"
+            android:layout_height="50dp"
+            android:layout_gravity="start|center_vertical"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/bg_dpad_btn"
+            android:contentDescription="@string/cd_dpad_left"
+            android:padding="10dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_arrow_left" />
+
+        <ImageButton
+            android:id="@+id/btnRight"
+            android:layout_width="50dp"
+            android:layout_height="50dp"
+            android:layout_gravity="end|center_vertical"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/bg_dpad_btn"
+            android:contentDescription="@string/cd_dpad_right"
+            android:padding="10dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_arrow_right" />
+
+        <TextView
+            android:id="@+id/btnOk"
+            android:layout_width="58dp"
+            android:layout_height="58dp"
+            android:layout_gravity="center"
+            android:background="@drawable/bg_ok_btn"
+            android:clickable="true"
+            android:contentDescription="@string/cd_dpad_ok"
+            android:focusable="false"
+            android:gravity="center"
+            android:text="@string/btn_ok_text"
+            android:textColor="@color/text_primary"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+    </FrameLayout>
+
+    <!-- Navigation Row: Back & Home -->
+    <LinearLayout
+        android:id="@+id/layoutNavRow"
+        android:layout_width="180dp"
+        android:layout_height="40dp"
+        android:layout_marginTop="10dp"
+        android:orientation="horizontal">
+
+        <ImageButton
+            android:id="@+id/btnBack"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginEnd="4dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_action_btn"
+            android:contentDescription="@string/cd_btn_back"
+            android:padding="9dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_back" />
+
+        <ImageButton
+            android:id="@+id/btnHome"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginStart="4dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_action_btn"
+            android:contentDescription="@string/cd_btn_home"
+            android:padding="9dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_home" />
+    </LinearLayout>
+
+    <!-- Volume Row: Vol- / Mute / Vol+ -->
+    <LinearLayout
+        android:id="@+id/layoutVolumeRow"
+        android:layout_width="180dp"
+        android:layout_height="40dp"
+        android:layout_marginTop="8dp"
+        android:orientation="horizontal">
+
+        <ImageButton
+            android:id="@+id/btnVolDown"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginEnd="4dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_action_btn"
+            android:contentDescription="@string/cd_btn_vol_down"
+            android:padding="9dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_vol_down" />
+
+        <ImageButton
+            android:id="@+id/btnVolMute"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginHorizontal="2dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_action_btn"
+            android:contentDescription="@string/cd_btn_vol_mute"
+            android:padding="9dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_vol_mute" />
+
+        <ImageButton
+            android:id="@+id/btnVolUp"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginStart="4dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_action_btn"
+            android:contentDescription="@string/cd_btn_vol_up"
+            android:padding="9dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_vol_up" />
+    </LinearLayout>
+
+</LinearLayout>
