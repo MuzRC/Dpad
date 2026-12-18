@@ -38,7 +38,7 @@
     <string name="section_accessibility">Status Servis Accessibility</string>
     <string name="status_service_active">Aktif &amp; Bersedia</string>
     <string name="status_service_inactive">Belum Diaktifkan</string>
-    <string name="desc_accessibility_guide">Hidupkan servis "Dpad Remote TV" dalam Tetapan Accessibility supaya butang D-Pad dan remote terapung dapat berfungsi.</string>
+    <string name="desc_accessibility_guide">Hidupkan servis \"Dpad Remote TV\" dalam Tetapan Accessibility supaya butang D-Pad dan remote terapung dapat berfungsi.</string>
     <string name="btn_open_accessibility">Buka Tetapan Accessibility</string>
 
     <string name="section_remote_control">Kawalan Remote Terapung</string>
@@ -46,7 +46,7 @@
     <string name="label_bubble_mode">Mod Ikon Bulat (Sorok)</string>
     <string name="btn_reset_position">Reset Posisi Remote</string>
     <string name="toast_position_reset">Posisi remote telah ditetapkan semula.</string>
-    <string name="tip_quick_tile">Tip: Anda juga boleh tambah butang "Remote Dpad" pada panel Quick Settings dari bar notifikasi.</string>
+    <string name="tip_quick_tile">Tip: Anda juga boleh tambah butang \"Remote Dpad\" pada panel Quick Settings dari bar notifikasi.</string>
 
     <string name="section_appearance">Penyesuaian Remote</string>
     <string name="label_remote_size">Saiz Remote: %1$d%%</string>
@@ -90,7 +90,7 @@
     <string name="btn_retry">Cuba Lagi</string>
 
     <string name="updater_perm_unknown_sources_title">Izin Pemasangan Diperlukan</string>
-    <string name="updater_perm_unknown_sources_msg">Benarkan "Pasang aplikasi tidak diketahui" untuk Dpad supaya kemaskini dapat dipasang secara automatik tanpa sangkut.</string>
+    <string name="updater_perm_unknown_sources_msg">Benarkan \"Pasang aplikasi tidak diketahui\" untuk Dpad supaya kemaskini dapat dipasang secara automatik tanpa sangkut.</string>
     <string name="btn_open_settings">Buka Tetapan</string>
 
     <string name="notif_channel_progress_name">Muat Turun Kemaskini Dpad</string>
@@ -103,4 +103,57 @@
     <string name="notif_ready_title">Dpad v%1$s sedia dipasang</string>
     <string name="notif_ready_body">Tekan notifikasi ini untuk memasang kemaskini sekarang.</string>
     <string name="notif_failed_title">Muat turun Dpad gagal</string>
+
+    <!-- Phase 4: Cloud Voice Transcript & API Key -->
+    <string name="section_voice_transcript">Transkrip Suara Real-Time (API Awan)</string>
+    <string name="desc_voice_transcript">Tukar suara mikrofon atau audio video app TV kepada teks sari kata terapung. Kunci API disimpan secara tempatan pada telefon anda sahaja.</string>
+    <string name="label_cloud_provider">Penyedia API Awan</string>
+    <string name="provider_gemini">Gemini API</string>
+    <string name="provider_groq">Groq Whisper</string>
+    <string name="hint_gemini_api_key">Masukkan Gemini API Key (AIza…)</string>
+    <string name="hint_groq_api_key">Masukkan Groq API Key (gsk_…)</string>
+    <string name="hint_model_name">Nama Model (cth. gemini-2.5-flash)</string>
+    <string name="btn_save_api_key">Simpan API Key</string>
+    <string name="btn_test_api_key">Uji Sambungan</string>
+    <string name="toast_api_key_saved">Tetapan API Key disimpan secara tempatan.</string>
+    <string name="toast_api_key_missing">Sila masukkan dan simpan API Key terlebih dahulu.</string>
+    <string name="api_test_testing">Menguji sambungan API Key…</string>
+    <string name="api_test_success">Berjaya! Sambungan %1$s aktif.</string>
+    <string name="api_test_failed">Ujian gagal: %1$s</string>
+
+    <string name="label_audio_source">Sumber Audio</string>
+    <string name="source_mic">Mikrofon</string>
+    <string name="source_app_audio">Audio Video TV</string>
+    <string name="label_transcript_mode">Mod Output Teks</string>
+    <string name="mode_transcribe_origin">Transkrip Asal</string>
+    <string name="mode_translate_ms">Terjemah ke BM</string>
+    <string name="note_groq_translate_hint">Nota: Mod Terjemah ke BM penuh disokong terbaik oleh Gemini API. Groq Whisper akan menjana transkrip asal.</string>
+
+    <string name="label_chunk_seconds">Selang Hantar Segmen: %1$d saat</string>
+    <string name="label_caption_font_size">Saiz Teks Sari Kata: %1$d sp</string>
+    <string name="label_auto_copy_transcript">Salin automatik teks ke papan keratan</string>
+    <string name="btn_start_voice_transcript">Mula Transkrip Real-Time</string>
+    <string name="btn_stop_voice_transcript">Henti Transkrip</string>
+
+    <string name="cd_btn_voice">Mula atau henti transkrip suara real-time</string>
+    <string name="cd_copy_caption">Salin teks transkrip</string>
+    <string name="cd_clear_caption">Kosongkan teks transkrip</string>
+    <string name="cd_stop_caption">Hentikan transkrip</string>
+
+    <string name="caption_badge_mic">MIC</string>
+    <string name="caption_badge_tv_audio">AUDIO TV</string>
+    <string name="caption_status_listening">Mendengar…</string>
+    <string name="caption_status_processing">Memproses…</string>
+    <string name="caption_status_ready">Sedia — bercakap atau mainkan video</string>
+    <string name="caption_copied_toast">Teks transkrip disalin ke papan keratan.</string>
+
+    <string name="voice_perm_mic_denied">Izin mikrofon diperlukan untuk transkrip suara.</string>
+    <string name="voice_perm_projection_denied">Tangkapan audio aplikasi TV dibatalkan.</string>
+    <string name="voice_app_audio_requires_q">Tangkapan audio dalaman video memerlukan Android 10 ke atas.</string>
+
+    <string name="notif_channel_voice_name">Transkrip Suara Real-Time</string>
+    <string name="notif_channel_voice_desc">Menjalankan tangkapan audio untuk transkrip suara dan sari kata langsung.</string>
+    <string name="notif_voice_title">Dpad Transkrip Aktif (%1$s)</string>
+    <string name="notif_voice_body">Mendengar audio dan memaparkan sari kata terapung.</string>
+    <string name="btn_stop">Henti</string>
 </resources>

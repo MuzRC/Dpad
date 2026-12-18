@@ -56,6 +56,70 @@ class DpadPrefs(context: Context) {
         get() = prefs.getString(KEY_LANGUAGE, "ms") ?: "ms"
         set(value) = prefs.edit().putString(KEY_LANGUAGE, value).apply()
 
+    // --- Phase 4: Cloud Voice Transcript & API Key ---
+
+    var cloudProvider: String
+        get() = prefs.getString(KEY_CLOUD_PROVIDER, PROVIDER_GEMINI) ?: PROVIDER_GEMINI
+        set(value) = prefs.edit().putString(KEY_CLOUD_PROVIDER, value).apply()
+
+    var geminiApiKey: String
+        get() = prefs.getString(KEY_GEMINI_API_KEY, "")?.trim() ?: ""
+        set(value) = prefs.edit().putString(KEY_GEMINI_API_KEY, value.trim()).apply()
+
+    var geminiModel: String
+        get() = prefs.getString(KEY_GEMINI_MODEL, DEFAULT_GEMINI_MODEL)?.trim()
+            ?.takeIf { it.isNotEmpty() } ?: DEFAULT_GEMINI_MODEL
+        set(value) = prefs.edit().putString(
+            KEY_GEMINI_MODEL,
+            value.trim().ifEmpty { DEFAULT_GEMINI_MODEL }
+        ).apply()
+
+    var groqApiKey: String
+        get() = prefs.getString(KEY_GROQ_API_KEY, "")?.trim() ?: ""
+        set(value) = prefs.edit().putString(KEY_GROQ_API_KEY, value.trim()).apply()
+
+    var groqModel: String
+        get() = prefs.getString(KEY_GROQ_MODEL, DEFAULT_GROQ_MODEL)?.trim()
+            ?.takeIf { it.isNotEmpty() } ?: DEFAULT_GROQ_MODEL
+        set(value) = prefs.edit().putString(
+            KEY_GROQ_MODEL,
+            value.trim().ifEmpty { DEFAULT_GROQ_MODEL }
+        ).apply()
+
+    var transcriptSource: String
+        get() = prefs.getString(KEY_TRANSCRIPT_SOURCE, SOURCE_MIC) ?: SOURCE_MIC
+        set(value) = prefs.edit().putString(KEY_TRANSCRIPT_SOURCE, value).apply()
+
+    var transcriptMode: String
+        get() = prefs.getString(KEY_TRANSCRIPT_MODE, MODE_TRANSCRIBE) ?: MODE_TRANSCRIBE
+        set(value) = prefs.edit().putString(KEY_TRANSCRIPT_MODE, value).apply()
+
+    var transcriptChunkSeconds: Int
+        get() = prefs.getInt(KEY_TRANSCRIPT_CHUNK_SEC, 3).coerceIn(2, 8)
+        set(value) = prefs.edit().putInt(KEY_TRANSCRIPT_CHUNK_SEC, value.coerceIn(2, 8)).apply()
+
+    var captionFontSizeSp: Int
+        get() = prefs.getInt(KEY_CAPTION_FONT_SP, 15).coerceIn(12, 24)
+        set(value) = prefs.edit().putInt(KEY_CAPTION_FONT_SP, value.coerceIn(12, 24)).apply()
+
+    var autoCopyTranscript: Boolean
+        get() = prefs.getBoolean(KEY_AUTO_COPY_TRANSCRIPT, true)
+        set(value) = prefs.edit().putBoolean(KEY_AUTO_COPY_TRANSCRIPT, value).apply()
+
+    var captionX: Int
+        get() = prefs.getInt(KEY_CAPTION_X, 24)
+        set(value) = prefs.edit().putInt(KEY_CAPTION_X, value).apply()
+
+    var captionY: Int
+        get() = prefs.getInt(KEY_CAPTION_Y, 120)
+        set(value) = prefs.edit().putInt(KEY_CAPTION_Y, value).apply()
+
+    fun getActiveApiKey(): String =
+        if (cloudProvider == PROVIDER_GROQ) groqApiKey else geminiApiKey
+
+    fun getActiveModel(): String =
+        if (cloudProvider == PROVIDER_GROQ) groqModel else geminiModel
+
     fun registerListener(listener: SharedPreferences.OnSharedPreferenceChangeListener) {
         prefs.registerOnSharedPreferenceChangeListener(listener)
     }
@@ -66,6 +130,7 @@ class DpadPrefs(context: Context) {
 
     companion object {
         private const val PREFS_NAME = "dpad_prefs"
+
         const val KEY_OVERLAY_ENABLED = "overlay_enabled"
         const val KEY_IS_MINIMIZED = "is_minimized"
         const val KEY_OVERLAY_SCALE = "overlay_scale"
@@ -78,5 +143,28 @@ class DpadPrefs(context: Context) {
         const val KEY_AUTO_SHOW_MODE = "auto_show_mode"
         const val KEY_TARGET_PACKAGES = "target_packages"
         const val KEY_LANGUAGE = "language_code"
+
+        const val KEY_CLOUD_PROVIDER = "cloud_provider"
+        const val KEY_GEMINI_API_KEY = "gemini_api_key"
+        const val KEY_GEMINI_MODEL = "gemini_model"
+        const val KEY_GROQ_API_KEY = "groq_api_key"
+        const val KEY_GROQ_MODEL = "groq_model"
+        const val KEY_TRANSCRIPT_SOURCE = "transcript_source"
+        const val KEY_TRANSCRIPT_MODE = "transcript_mode"
+        const val KEY_TRANSCRIPT_CHUNK_SEC = "transcript_chunk_sec"
+        const val KEY_CAPTION_FONT_SP = "caption_font_sp"
+        const val KEY_AUTO_COPY_TRANSCRIPT = "auto_copy_transcript"
+        const val KEY_CAPTION_X = "caption_x"
+        const val KEY_CAPTION_Y = "caption_y"
+
+        const val PROVIDER_GEMINI = "gemini"
+        const val PROVIDER_GROQ = "groq"
+        const val DEFAULT_GEMINI_MODEL = "gemini-2.5-flash"
+        const val DEFAULT_GROQ_MODEL = "whisper-large-v3-turbo"
+
+        const val SOURCE_MIC = "mic"
+        const val SOURCE_APP_AUDIO = "app_audio"
+        const val MODE_TRANSCRIBE = "transcribe"
+        const val MODE_TRANSLATE_MS = "translate_ms"
     }
 }

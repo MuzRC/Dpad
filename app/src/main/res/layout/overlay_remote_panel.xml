@@ -37,9 +37,20 @@
             android:textStyle="bold" />
 
         <ImageButton
+            android:id="@+id/btnVoice"
+            android:layout_width="30dp"
+            android:layout_height="30dp"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/cd_btn_voice"
+            android:padding="5dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_mic" />
+
+        <ImageButton
             android:id="@+id/btnMinimize"
             android:layout_width="30dp"
             android:layout_height="30dp"
+            android:layout_marginStart="2dp"
             android:background="?android:attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/cd_minimize_remote"
             android:padding="5dp"

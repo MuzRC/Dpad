@@ -25,7 +25,14 @@ import com.muzrc.dpad.updater.InstallLaunchResult
 import com.muzrc.dpad.updater.UpdateInfo
 import com.muzrc.dpad.updater.UpdateManager
 import com.muzrc.dpad.updater.UpdateState
+import com.muzrc.dpad.voice.CloudTranscriber
+import com.muzrc.dpad.voice.MediaProjectionRequestActivity
+import com.muzrc.dpad.voice.TranscriptStateHolder
+import com.muzrc.dpad.voice.TranscriptUiState
+import com.muzrc.dpad.voice.VoiceTranscriptService
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import kotlin.math.roundToInt
 
@@ -59,8 +66,10 @@ class MainActivity : AppCompatActivity() {
         setupRemoteControls()
         setupAppearanceSliders()
         setupAutoShowControls()
+        setupVoiceTranscriptControls()
         setupUpdaterControls()
         observeUpdateState()
+        observeVoiceTranscriptState()
 
         handleIncomingIntent(intent)
     }
@@ -132,6 +141,8 @@ class MainActivity : AppCompatActivity() {
         binding.btnResetPosition.setOnClickListener {
             prefs.overlayX = 40
             prefs.overlayY = 260
+            prefs.captionX = 24
+            prefs.captionY = 120
             if (DpadAccessibilityService.isOverlayCurrentlyVisible) {
                 DpadAccessibilityService.setOverlayEnabled(false)
                 DpadAccessibilityService.setOverlayEnabled(true)
@@ -202,6 +213,204 @@ class MainActivity : AppCompatActivity() {
 
         binding.btnPickApps.setOnClickListener {
             openAppPicker()
+        }
+    }
+
+    // --- Phase 4: Cloud Voice Transcript & API Key ---
+
+    private fun setupVoiceTranscriptControls() {
+        val isGroq = prefs.cloudProvider == DpadPrefs.PROVIDER_GROQ
+        binding.toggleProvider.check(if (isGroq) R.id.btnProviderGroq else R.id.btnProviderGemini)
+        refreshProviderFields()
+
+        binding.toggleProvider.addOnButtonCheckedListener { _, checkedId, isChecked ->
+            if (!isChecked) return@addOnButtonCheckedListener
+            val newProvider = if (checkedId == R.id.btnProviderGroq) {
+                DpadPrefs.PROVIDER_GROQ
+            } else {
+                DpadPrefs.PROVIDER_GEMINI
+            }
+            if (prefs.cloudProvider != newProvider) {
+                saveCurrentApiKeyFields(silent = true)
+                prefs.cloudProvider = newProvider
+                refreshProviderFields()
+                binding.tvApiTestStatus.visibility = View.GONE
+            }
+        }
+
+        binding.btnSaveApiKey.setOnClickListener {
+            saveCurrentApiKeyFields(silent = false)
+        }
+
+        binding.btnTestApiKey.setOnClickListener {
+            saveCurrentApiKeyFields(silent = true)
+            val provider = prefs.cloudProvider
+            val key = prefs.getActiveApiKey()
+            val model = prefs.getActiveModel()
+            if (key.isBlank()) {
+                Toast.makeText(this, getString(R.string.toast_api_key_missing), Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+
+            binding.tvApiTestStatus.visibility = View.VISIBLE
+            binding.tvApiTestStatus.setTextColor(ContextCompat.getColor(this, R.color.accent_primary))
+            binding.tvApiTestStatus.text = getString(R.string.api_test_testing)
+            binding.btnTestApiKey.isEnabled = false
+
+            lifecycleScope.launch {
+                val res = withContext(Dispatchers.IO) {
+                    CloudTranscriber.testConnection(provider, key, model)
+                }
+                binding.btnTestApiKey.isEnabled = true
+                res.onSuccess { label ->
+                    binding.tvApiTestStatus.setTextColor(
+                        ContextCompat.getColor(this@MainActivity, R.color.accent_ok)
+                    )
+                    binding.tvApiTestStatus.text = getString(R.string.api_test_success, label)
+                }.onFailure { err ->
+                    binding.tvApiTestStatus.setTextColor(
+                        ContextCompat.getColor(this@MainActivity, R.color.status_error)
+                    )
+                    binding.tvApiTestStatus.text = getString(
+                        R.string.api_test_failed,
+                        err.localizedMessage ?: "Ralat rangkaian"
+                    )
+                }
+            }
+        }
+
+        val isAppAudio = prefs.transcriptSource == DpadPrefs.SOURCE_APP_AUDIO
+        binding.toggleAudioSource.check(if (isAppAudio) R.id.btnSourceAppAudio else R.id.btnSourceMic)
+        binding.toggleAudioSource.addOnButtonCheckedListener { _, checkedId, isChecked ->
+            if (!isChecked) return@addOnButtonCheckedListener
+            prefs.transcriptSource = if (checkedId == R.id.btnSourceAppAudio) {
+                DpadPrefs.SOURCE_APP_AUDIO
+            } else {
+                DpadPrefs.SOURCE_MIC
+            }
+        }
+
+        val isTranslate = prefs.transcriptMode == DpadPrefs.MODE_TRANSLATE_MS
+        binding.toggleTranscriptMode.check(
+            if (isTranslate) R.id.btnModeTranslateMs else R.id.btnModeTranscribe
+        )
+        binding.toggleTranscriptMode.addOnButtonCheckedListener { _, checkedId, isChecked ->
+            if (!isChecked) return@addOnButtonCheckedListener
+            prefs.transcriptMode = if (checkedId == R.id.btnModeTranslateMs) {
+                DpadPrefs.MODE_TRANSLATE_MS
+            } else {
+                DpadPrefs.MODE_TRANSCRIBE
+            }
+            updateGroqTranslateHint()
+        }
+        updateGroqTranslateHint()
+
+        val initialChunk = prefs.transcriptChunkSeconds.coerceIn(2, 8)
+        binding.sliderChunkSeconds.value = initialChunk.toFloat()
+        binding.tvChunkSecondsLabel.text = getString(R.string.label_chunk_seconds, initialChunk)
+        binding.sliderChunkSeconds.addOnChangeListener { _, value, fromUser ->
+            val intVal = value.roundToInt().coerceIn(2, 8)
+            binding.tvChunkSecondsLabel.text = getString(R.string.label_chunk_seconds, intVal)
+            if (fromUser) {
+                prefs.transcriptChunkSeconds = intVal
+            }
+        }
+
+        val initialFont = prefs.captionFontSizeSp.coerceIn(12, 24)
+        binding.sliderCaptionFont.value = initialFont.toFloat()
+        binding.tvCaptionFontLabel.text = getString(R.string.label_caption_font_size, initialFont)
+        binding.sliderCaptionFont.addOnChangeListener { _, value, fromUser ->
+            val intVal = value.roundToInt().coerceIn(12, 24)
+            binding.tvCaptionFontLabel.text = getString(R.string.label_caption_font_size, intVal)
+            if (fromUser) {
+                prefs.captionFontSizeSp = intVal
+            }
+        }
+
+        binding.switchAutoCopy.isChecked = prefs.autoCopyTranscript
+        binding.switchAutoCopy.setOnCheckedChangeListener { _, isChecked ->
+            if (!isUpdatingUiFromState) {
+                prefs.autoCopyTranscript = isChecked
+            }
+        }
+
+        binding.btnToggleVoiceTranscript.setOnClickListener {
+            if (TranscriptStateHolder.state.value.isRunning) {
+                VoiceTranscriptService.stop(this)
+                return@setOnClickListener
+            }
+
+            saveCurrentApiKeyFields(silent = true)
+            if (prefs.getActiveApiKey().isBlank()) {
+                Toast.makeText(this, getString(R.string.toast_api_key_missing), Toast.LENGTH_LONG).show()
+                return@setOnClickListener
+            }
+            MediaProjectionRequestActivity.launch(this, prefs.transcriptSource)
+        }
+    }
+
+    private fun refreshProviderFields() {
+        val isGroq = prefs.cloudProvider == DpadPrefs.PROVIDER_GROQ
+        binding.tilApiKey.hint = getString(
+            if (isGroq) R.string.hint_groq_api_key else R.string.hint_gemini_api_key
+        )
+        binding.etApiKey.setText(if (isGroq) prefs.groqApiKey else prefs.geminiApiKey)
+        binding.etModelName.setText(if (isGroq) prefs.groqModel else prefs.geminiModel)
+        updateGroqTranslateHint()
+    }
+
+    private fun updateGroqTranslateHint() {
+        val showHint = prefs.cloudProvider == DpadPrefs.PROVIDER_GROQ &&
+            prefs.transcriptMode == DpadPrefs.MODE_TRANSLATE_MS
+        binding.tvGroqTranslateHint.visibility = if (showHint) View.VISIBLE else View.GONE
+    }
+
+    private fun saveCurrentApiKeyFields(silent: Boolean) {
+        val key = binding.etApiKey.text?.toString()?.trim().orEmpty()
+        val model = binding.etModelName.text?.toString()?.trim().orEmpty()
+        if (prefs.cloudProvider == DpadPrefs.PROVIDER_GROQ) {
+            prefs.groqApiKey = key
+            prefs.groqModel = model.ifEmpty { DpadPrefs.DEFAULT_GROQ_MODEL }
+        } else {
+            prefs.geminiApiKey = key
+            prefs.geminiModel = model.ifEmpty { DpadPrefs.DEFAULT_GEMINI_MODEL }
+        }
+        if (!silent) {
+            Toast.makeText(this, getString(R.string.toast_api_key_saved), Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun observeVoiceTranscriptState() {
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                TranscriptStateHolder.state.collect { state ->
+                    renderVoiceTranscriptState(state)
+                }
+            }
+        }
+    }
+
+    private fun renderVoiceTranscriptState(state: TranscriptUiState) {
+        binding.btnToggleVoiceTranscript.text = getString(
+            if (state.isRunning) {
+                R.string.btn_stop_voice_transcript
+            } else {
+                R.string.btn_start_voice_transcript
+            }
+        )
+
+        val previewText = when {
+            state.fullTranscript.isNotBlank() -> state.fullTranscript
+            !state.errorMessage.isNullOrBlank() -> state.errorMessage
+            state.isRunning -> getString(R.string.caption_status_listening)
+            else -> ""
+        }
+
+        if (previewText.isBlank()) {
+            binding.tvLiveTranscriptPreview.visibility = View.GONE
+        } else {
+            binding.tvLiveTranscriptPreview.visibility = View.VISIBLE
+            binding.tvLiveTranscriptPreview.text = previewText
         }
     }
 

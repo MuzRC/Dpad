@@ -7,4 +7,12 @@
         <item name="android:navigationBarColor">@color/surface_bg</item>
         <item name="android:windowBackground">@color/surface_bg</item>
     </style>
+
+    <style name="Theme.Dpad.Transparent" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:backgroundDimEnabled">false</item>
+    </style>
 </resources>

@@ -3,12 +3,14 @@ PANDUAN HANDOFF AI — PROJEK: MuzRC/Dpad (Dpad Android)
 ========================================================================
 Repositori : https://github.com/MuzRC/Dpad
 Branch     : main
-Kemaskini  : 2026-12-18 (Fasa 3 - UI Tetapan, Pemilih App TV & Manual Updater)
+Kemaskini  : 2026-12-18 (Fasa 4 - Transkrip Suara Real-Time API Awan & API Key Dalam App)
 Penerangan : Aplikasi Remote TV terapung (floating overlay) untuk
              telefon Android bagi mengawal aplikasi Android TV pada
-             peranti yang sama.
+             peranti yang sama, dilengkapi transkrip suara real-time
+             (API awan) dan sari kata terapung.
 Package ID : com.muzrc.dpad
-Target SDK : 35 (Min SDK: 26; D-Pad rasmi penuh pada Android 13+ / API 33+)
+Target SDK : 35 (Min SDK: 26; D-Pad rasmi penuh pada Android 13+ / API 33+;
+             AudioPlaybackCapture video TV memerlukan Android 10+ / API 29+)
 
 GitHub Actions Secrets Sedia Ada:
 - GEMINI_API_KEY
@@ -43,20 +45,28 @@ STRUKTUR FAIL REPOSITORI (tree)
 │           │               ├── data
 │           │               │   └── DpadPrefs.kt
 │           │               ├── overlay
+│           │               │   ├── FloatingCaptionOverlay.kt
 │           │               │   └── FloatingRemoteOverlay.kt
 │           │               ├── service
 │           │               │   ├── DpadAccessibilityService.kt
 │           │               │   └── DpadTileService.kt
 │           │               ├── ui
 │           │               │   └── AppPickerDialog.kt
-│           │               └── updater
-│           │                   ├── UpdateDownloadService.kt
-│           │                   ├── UpdateManager.kt
-│           │                   └── UpdateModels.kt
+│           │               ├── updater
+│           │               │   ├── UpdateDownloadService.kt
+│           │               │   ├── UpdateManager.kt
+│           │               │   └── UpdateModels.kt
+│           │               └── voice
+│           │                   ├── CloudTranscriber.kt
+│           │                   ├── MediaProjectionRequestActivity.kt
+│           │                   ├── TranscriptModels.kt
+│           │                   ├── TranscriptStateHolder.kt
+│           │                   └── VoiceTranscriptService.kt
 │           └── res
 │               ├── drawable
 │               │   ├── bg_action_btn.xml
 │               │   ├── bg_bubble.xml
+│               │   ├── bg_caption_panel.xml
 │               │   ├── bg_dpad_btn.xml
 │               │   ├── bg_dpad_ring.xml
 │               │   ├── bg_ok_btn.xml
@@ -68,11 +78,14 @@ STRUKTUR FAIL REPOSITORI (tree)
 │               │   ├── ic_arrow_right.xml
 │               │   ├── ic_arrow_up.xml
 │               │   ├── ic_back.xml
+│               │   ├── ic_clear.xml
 │               │   ├── ic_close.xml
+│               │   ├── ic_copy.xml
 │               │   ├── ic_drag_handle.xml
 │               │   ├── ic_home.xml
 │               │   ├── ic_launcher_background.xml
 │               │   ├── ic_launcher_foreground.xml
+│               │   ├── ic_mic.xml
 │               │   ├── ic_minimize.xml
 │               │   ├── ic_tile_dpad.xml
 │               │   ├── ic_vol_down.xml
@@ -82,6 +95,7 @@ STRUKTUR FAIL REPOSITORI (tree)
 │               │   ├── activity_main.xml
 │               │   ├── dialog_app_picker.xml
 │               │   ├── item_app_picker.xml
+│               │   ├── overlay_live_caption.xml
 │               │   ├── overlay_remote_bubble.xml
 │               │   └── overlay_remote_panel.xml
 │               ├── mipmap-anydpi-v26
@@ -133,31 +147,20 @@ Arahan ini dilarang dipadam.
 ========================================================================
 SEMAKAN PERATURAN 8 (IN-APP MANUAL UPDATER)
 ========================================================================
-- Status Semasa : SIAP DIBINA & DISEPADUKAN (Fasa 3).
+- Status Semasa : SIAP DIBINA, DISEMAK & KEKAL UTUH (Fasa 3 & Fasa 4).
 - Komponen Pelaksanaan:
   * Butang Update Manual dalam MainActivity ("Semak Kemaskini" ->
     "Muat Turun & Pasang" / "Batal Muat Turun" / "Pasang Sekarang").
-  * Baca version.json GitHub secara langsung (cache-busted) dengan
-    sandaran GitHub Releases API (releases/latest).
   * Muat Turun Skrin-Off Berterusan: UpdateDownloadService dijalankan
     sebagai Foreground Service (foregroundServiceType="dataSync")
-    dengan PARTIAL_WAKE_LOCK dan WifiLock serta pengendalian lencongan
-    HTTP GitHub (301/302/303/307/308), simpanan atomik (.part -> .apk)
-    di filesDir/updates/ (tidak dipadam sistem), dan pengesahan
-    integriti APK (getPackageArchiveInfo + padanan packageName).
-  * Auto-Install & Anti-Freeze:
-    1) Menyorok overlay terapung secara automatik (200ms penangguhan
-       selepas penutupan overlay) sebelum melancarkan PackageInstaller
-       supaya perlindungan tapjacking Android tidak membekukan butang
-       "Pasang".
-    2) Semua I/O rangkaian, penulisan fail, dan pengesahan APK berjalan
-       di Dispatchers.IO (tiada sekatan Main Thread).
-    3) Pemberian izin URI FileProvider secara eksplisit kepada pemasang
-       sistem + semakan izin "Pasang aplikasi tidak diketahui" yang
-       menyambung pemasangan automatik apabila kembali dari Tetapan.
-    4) Jika skrin padam semasa muat turun tamat, notifikasi keutamaan
-       tinggi dipaparkan dan pemasangan dilancarkan automatik sebaik
-       aplikasi dibuka semula.
+    dengan PARTIAL_WAKE_LOCK dan WifiLock serta simpanan atomik di
+    filesDir/updates/ dan pengesahan integriti APK.
+  * Auto-Install & Anti-Freeze (Dikemaskini Fasa 4):
+    - DpadAccessibilityService.isOverlayCurrentlyVisible kini menyemak
+      KEDUA-DUA remote overlay dan live caption overlay, dan
+      setOverlayEnabled(false) turut menghentikan serta menyorok
+      FloatingCaptionOverlay sebelum PackageInstaller dilancarkan
+      supaya tiada overlay terapung yang menyebabkan install freeze.
 
 ========================================================================
 REKOD STATUS KERJA
@@ -170,30 +173,38 @@ REKOD STATUS KERJA
   menyesuaikan .github/workflows/android-release.yml untuk MuzRC/Dpad,
   DpadPrefs.kt, tema gelap, ikon pelancar adaptif, dan file_paths.xml.
 - Fasa 2: Membina teras Remote TV Terapung:
-  * DpadAccessibilityService.kt (D-Pad Android 13+, Back, Home, Volume,
-    auto-muncul ikut app TV).
-  * FloatingRemoteOverlay.kt (bulatan D-Pad + OK, long-press auto-repeat,
-    mod bubble/sorok, seret posisi, skala/opacity langsung, haptik).
-  * DpadTileService.kt (Quick Settings Tile).
-- Fasa 3: Melengkapkan UI Tetapan & Sistem Kemaskini Manual:
-  * MainActivity.kt & activity_main.xml (kad status izin Accessibility
-    langsung, suis hidup/mati remote & mod bubble, butang reset posisi,
-    slider saiz/kelutsinaran/kelajuan tekan-tahan, suis volume & haptik,
-    kawalan mod auto-muncul, serta kad kemaskini aplikasi).
-  * AppPickerDialog.kt (pemilih aplikasi TV berbilang dengan carian —
-    menyokong kedua-dua LAUNCHER biasa dan LEANBACK_LAUNCHER Android TV).
-  * UpdateModels.kt, UpdateManager.kt, & UpdateDownloadService.kt
-    (butang update manual, muat turun skrin-off berterusan, auto-install
-    selepas muat turun, perlindungan anti-freeze overlay & pembersihan
-    APK lama secara automatik).
-  * Kemaskini AndroidManifest.xml (pendaftaran UpdateDownloadService &
-    ACCESS_WIFI_STATE) dan strings.xml.
+  * DpadAccessibilityService.kt, FloatingRemoteOverlay.kt,
+    DpadTileService.kt, serta reka bentuk panel/bubble/ikon XML.
+- Fasa 3: Melengkapkan UI Tetapan, Pemilih App TV (AppPickerDialog),
+  dan In-App Manual Updater anti-freeze (UpdateModels, UpdateManager,
+  UpdateDownloadService).
+- Fasa 4: Menambah Transkrip Suara Real-Time (API Awan) & Pengurusan
+  API Key Dalam App:
+  * Tempat letak API Key secara selamat (disimpan secara tempatan pada
+    peranti sahaja, input bertopeng kata laluan, tiada hardcode dalam
+    repo awam) bersama pilihan penyedia Gemini API & Groq Whisper,
+    medan nama model boleh ubah, dan butang "Uji Sambungan".
+  * CloudTranscriber.kt (enjin REST tulen tanpa pustaka tambahan:
+    pengekod WAV 16kHz PCM, Gemini generateContent dengan mod Transkrip
+    Asal atau Terjemah ke BM, dan Groq Whisper multipart).
+  * VoiceTranscriptService.kt (Foreground Service dengan jenis dinamik
+    microphone / mediaProjection mematuhi Android 14+, sokongan sumber
+    Mikrofon dan AudioPlaybackCapture Audio Video App TV, pengesan
+    suara pintar VAD + segmen boleh laras 2-8 saat, salin automatik ke
+    papan keratan).
+  * MediaProjectionRequestActivity.kt (jambatan izin telus untuk
+    RECORD_AUDIO, POST_NOTIFICATIONS & MediaProjection dari overlay).
+  * FloatingCaptionOverlay.kt & overlay_live_caption.xml (bar sari kata
+    terapung boleh seret, saiz fon boleh laras 12-24sp, butang Salin,
+    Kosongkan & Henti).
+  * Butang Mikrofon pantas (btnVoice) pada kepala remote terapung yang
+    bertukar warna bila aktif.
 
 [2] SEDANG DILAKSANAKAN
-- Sedia untuk binaan APK keluaran penuh melalui GitHub Actions dan
-  ujian di peranti Android 13+ pengguna.
+- Menunggu binaan APK Fasa 4 daripada GitHub Actions dan ujian lapangan
+  untuk ciri API Key, ujian sambungan, serta transkrip mikrofon/audio TV.
 
 [3] DALAM PERANCANGAN
-- Ujian lapangan ke atas aplikasi Android TV yang dipasang di telefon
-  pengguna serta penalaan susun atur/butang tambahan (contohnya mod
-  Shizuku atau butang media Play/Pause/Menu jika diperlukan kemudian).
+- Penambahbaikan lanjutan jika diperlukan selepas ujian pengguna
+  (contohnya sokongan suntikan teks terus ke kotak carian app TV atau
+  arahan suara untuk mengawal D-Pad).

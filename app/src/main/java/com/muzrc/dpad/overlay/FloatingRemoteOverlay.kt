@@ -2,6 +2,7 @@ package com.muzrc.dpad.overlay
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.res.ColorStateList
 import android.graphics.PixelFormat
 import android.os.Build
 import android.os.Handler
@@ -22,6 +23,7 @@ import android.widget.FrameLayout
 import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import com.muzrc.dpad.R
 import com.muzrc.dpad.data.DpadPrefs
 import kotlin.math.abs
@@ -44,6 +46,7 @@ class FloatingRemoteOverlay(
         fun onVolumeUp()
         fun onVolumeDown()
         fun onVolumeMute()
+        fun onToggleVoiceTranscript()
         fun onUserClosedOverlay()
     }
 
@@ -56,6 +59,7 @@ class FloatingRemoteOverlay(
     private var currentView: View? = null
     private var layoutParams: WindowManager.LayoutParams? = null
     private var activeRepeatRunnable: Runnable? = null
+    private var isVoiceActive: Boolean = false
 
     val isShowing: Boolean
         get() = currentView != null
@@ -85,6 +89,14 @@ class FloatingRemoteOverlay(
         }
     }
 
+    fun setVoiceActive(active: Boolean) {
+        isVoiceActive = active
+        val view = currentView ?: return
+        if (!prefs.isMinimized) {
+            applyVoiceButtonVisual(view)
+        }
+    }
+
     fun applyVisualPrefs() {
         val view = currentView ?: return
         val params = layoutParams ?: return
@@ -95,6 +107,7 @@ class FloatingRemoteOverlay(
             applyBubbleScaling(view)
         } else {
             applyPanelScaling(view)
+            applyVoiceButtonVisual(view)
         }
 
         clampToScreen(params, view)
@@ -103,7 +116,6 @@ class FloatingRemoteOverlay(
 
     fun onConfigurationChanged() {
         val view = currentView ?: return
-        val params = layoutParams ?: return
         view.post {
             val activeView = currentView ?: return@post
             val activeParams = layoutParams ?: return@post
@@ -159,10 +171,15 @@ class FloatingRemoteOverlay(
     private fun createPanelView(params: WindowManager.LayoutParams): View {
         val view = inflater.inflate(R.layout.overlay_remote_panel, null)
         applyPanelScaling(view)
+        applyVoiceButtonVisual(view)
 
         val dragHeader = view.findViewById<View>(R.id.layoutDragHeader)
         setupDragListener(dragHeader, view, params, onTap = null)
 
+        view.findViewById<ImageButton>(R.id.btnVoice).setOnClickListener {
+            vibrateTick()
+            callback.onToggleVoiceTranscript()
+        }
         view.findViewById<ImageButton>(R.id.btnMinimize).setOnClickListener {
             vibrateTick()
             setMinimized(true)
@@ -210,6 +227,15 @@ class FloatingRemoteOverlay(
             setMinimized(false)
         }
         return view
+    }
+
+    private fun applyVoiceButtonVisual(view: View) {
+        val btnVoice = view.findViewById<ImageButton>(R.id.btnVoice) ?: return
+        val tintColor = ContextCompat.getColor(
+            context,
+            if (isVoiceActive) R.color.status_error else R.color.accent_primary
+        )
+        btnVoice.imageTintList = ColorStateList.valueOf(tintColor)
     }
 
     private fun applyPanelScaling(view: View) {
@@ -270,6 +296,7 @@ class FloatingRemoteOverlay(
             ViewGroup.LayoutParams.MATCH_PARENT,
             dp(32f * scale)
         )
+        view.findViewById<ImageButton>(R.id.btnVoice).updateSize(headerBtnSize, headerBtnSize)
         view.findViewById<ImageButton>(R.id.btnMinimize).updateSize(headerBtnSize, headerBtnSize)
         view.findViewById<ImageButton>(R.id.btnClose).updateSize(headerBtnSize, headerBtnSize)
         view.findViewById<TextView>(R.id.tvHeaderTitle)

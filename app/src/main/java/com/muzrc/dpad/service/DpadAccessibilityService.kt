@@ -3,27 +3,50 @@ package com.muzrc.dpad.service
 import android.accessibilityservice.AccessibilityService
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
 import android.content.SharedPreferences
 import android.content.res.Configuration
 import android.media.AudioManager
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.service.quicksettings.TileService
 import android.view.accessibility.AccessibilityEvent
 import android.widget.Toast
+import com.muzrc.dpad.MainActivity
 import com.muzrc.dpad.R
 import com.muzrc.dpad.data.DpadPrefs
+import com.muzrc.dpad.overlay.FloatingCaptionOverlay
 import com.muzrc.dpad.overlay.FloatingRemoteOverlay
+import com.muzrc.dpad.voice.MediaProjectionRequestActivity
+import com.muzrc.dpad.voice.TranscriptStateHolder
+import com.muzrc.dpad.voice.TranscriptUiState
+import com.muzrc.dpad.voice.VoiceTranscriptService
 import java.lang.ref.WeakReference
 
 class DpadAccessibilityService : AccessibilityService(),
     FloatingRemoteOverlay.RemoteActionCallback {
 
+    private val mainHandler = Handler(Looper.getMainLooper())
+
     private lateinit var prefs: DpadPrefs
     private lateinit var audioManager: AudioManager
     private var overlay: FloatingRemoteOverlay? = null
+    private var captionOverlay: FloatingCaptionOverlay? = null
 
     private var lastForegroundPackage: String? = null
     private var lastToastTimeMs: Long = 0L
+
+    private val transcriptListener: (TranscriptUiState) -> Unit = { state ->
+        mainHandler.post {
+            overlay?.setVoiceActive(state.isRunning)
+            if (state.isRunning) {
+                captionOverlay?.show(state)
+            } else {
+                captionOverlay?.hide()
+            }
+        }
+    }
 
     private val prefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         when (key) {
@@ -39,6 +62,9 @@ class DpadAccessibilityService : AccessibilityService(),
             DpadPrefs.KEY_SHOW_VOLUME -> {
                 overlay?.applyVisualPrefs()
             }
+            DpadPrefs.KEY_CAPTION_FONT_SP -> {
+                captionOverlay?.applyVisualPrefs()
+            }
             DpadPrefs.KEY_IS_MINIMIZED -> {
                 if (overlay?.isShowing == true) {
                     overlay?.setMinimized(prefs.isMinimized)
@@ -53,7 +79,11 @@ class DpadAccessibilityService : AccessibilityService(),
         prefs = DpadPrefs(this)
         audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
         overlay = FloatingRemoteOverlay(this, prefs, this)
+        captionOverlay = FloatingCaptionOverlay(this, prefs) {
+            VoiceTranscriptService.stop(this)
+        }
         prefs.registerListener(prefsListener)
+        TranscriptStateHolder.addListener(transcriptListener)
 
         syncOverlayVisibility()
         requestTileUpdate()
@@ -64,7 +94,6 @@ class DpadAccessibilityService : AccessibilityService(),
         if (event == null || event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val pkg = event.packageName?.toString()?.takeIf { it.isNotBlank() } ?: return
 
-        // Abaikan tetingkap sistem sementara & pakej Dpad sendiri supaya overlay tidak berkelip
         if (pkg == packageName || pkg == "com.android.systemui" || pkg.contains("inputmethod")) {
             return
         }
@@ -82,14 +111,18 @@ class DpadAccessibilityService : AccessibilityService(),
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         overlay?.onConfigurationChanged()
+        captionOverlay?.onConfigurationChanged()
     }
 
     override fun onDestroy() {
+        TranscriptStateHolder.removeListener(transcriptListener)
         if (::prefs.isInitialized) {
             prefs.unregisterListener(prefsListener)
         }
         overlay?.hide()
         overlay = null
+        captionOverlay?.hide()
+        captionOverlay = null
         if (instanceRef?.get() === this) {
             instanceRef = null
         }
@@ -118,10 +151,14 @@ class DpadAccessibilityService : AccessibilityService(),
     fun setOverlayEnabled(enabled: Boolean) {
         prefs.isOverlayEnabled = enabled
         if (enabled && prefs.autoShowMode) {
-            // Jika pengguna hidupkan secara manual semasa mod auto-muncul, papar segera
             overlay?.show()
         } else {
             syncOverlayVisibility()
+        }
+        // Anti-freeze Peraturan 8: jika overlay dimatikan untuk pemasangan APK, tutup juga kapsyen
+        if (!enabled && captionOverlay?.isShowing == true) {
+            VoiceTranscriptService.stop(this)
+            captionOverlay?.hide()
         }
         requestTileUpdate()
         notifyStateChanged()
@@ -230,6 +267,24 @@ class DpadAccessibilityService : AccessibilityService(),
         }
     }
 
+    override fun onToggleVoiceTranscript() {
+        if (TranscriptStateHolder.state.value.isRunning) {
+            VoiceTranscriptService.stop(this)
+            return
+        }
+
+        if (prefs.getActiveApiKey().isBlank()) {
+            showThrottledToast(getString(R.string.toast_api_key_missing))
+            val intent = Intent(this, MainActivity::class.java).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            }
+            runCatching { startActivity(intent) }
+            return
+        }
+
+        MediaProjectionRequestActivity.launch(this, prefs.transcriptSource)
+    }
+
     override fun onUserClosedOverlay() {
         prefs.isOverlayEnabled = false
         overlay?.hide()
@@ -280,7 +335,10 @@ class DpadAccessibilityService : AccessibilityService(),
             get() = instanceRef?.get() != null
 
         val isOverlayCurrentlyVisible: Boolean
-            get() = instanceRef?.get()?.overlay?.isShowing == true
+            get() {
+                val svc = instanceRef?.get() ?: return false
+                return svc.overlay?.isShowing == true || svc.captionOverlay?.isShowing == true
+            }
 
         fun toggleOverlay(): Boolean {
             val svc = instanceRef?.get() ?: return false
