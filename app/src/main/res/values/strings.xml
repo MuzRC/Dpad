@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Dpad</string>
+    <string name="app_tagline">Remote TV Terapung untuk Android</string>
+    <string name="version_format">Versi %1$s (Build %2$d)</string>
+    <string name="android_supported_dpad">Android 13+ dikesan — Kawalan D-Pad rasmi disokong penuh.</string>
+    <string name="android_limited_dpad">Android 12 ke bawah — Hanya butang asas disokong tanpa Android 13+.</string>
+</resources>

@@ -3,10 +3,12 @@ PANDUAN HANDOFF AI — PROJEK: MuzRC/Dpad (Dpad Android)
 ========================================================================
 Repositori : https://github.com/MuzRC/Dpad
 Branch     : main
-Kemaskini  : 2026-12-18 (Fasa 0 - Setup Handoff)
+Kemaskini  : 2026-12-18 (Fasa 1 - Struktur Asas Android & CI/CD)
 Penerangan : Aplikasi Remote TV terapung (floating overlay) untuk
              telefon Android bagi mengawal aplikasi Android TV pada
              peranti yang sama.
+Package ID : com.muzrc.dpad
+Target SDK : 35 (Min SDK: 26; D-Pad rasmi penuh pada Android 13+ / API 33+)
 
 GitHub Actions Secrets Sedia Ada:
 - GEMINI_API_KEY
@@ -21,8 +23,43 @@ YANG DITAMBAH, DIPADAM, ATAU DIUBAH]
 STRUKTUR FAIL REPOSITORI (tree)
 ========================================================================
 .
+├── .github
+│   └── workflows
+│       └── android-release.yml
+├── .gitignore
 ├── PANDUAN_HANDOFF_AI.txt
-└── README.md
+├── README.md
+├── app
+│   ├── build.gradle.kts
+│   ├── proguard-rules.pro
+│   └── src
+│       └── main
+│           ├── AndroidManifest.xml
+│           ├── java
+│           │   └── com
+│           │       └── muzrc
+│           │           └── dpad
+│           │               ├── MainActivity.kt
+│           │               └── data
+│           │                   └── DpadPrefs.kt
+│           └── res
+│               ├── drawable
+│               │   ├── ic_launcher_background.xml
+│               │   └── ic_launcher_foreground.xml
+│               ├── layout
+│               │   └── activity_main.xml
+│               ├── mipmap-anydpi-v26
+│               │   ├── ic_launcher.xml
+│               │   └── ic_launcher_round.xml
+│               ├── values
+│               │   ├── colors.xml
+│               │   ├── strings.xml
+│               │   └── themes.xml
+│               └── xml
+│                   └── file_paths.xml
+├── build.gradle.kts
+├── gradle.properties
+└── settings.gradle.kts
 
 ========================================================================
 PERATURAN WAJIB AI (ARAHAN INI DILARANG DIPADAM)
@@ -57,30 +94,46 @@ PERATURAN WAJIB AI (ARAHAN INI DILARANG DIPADAM)
 Arahan ini dilarang dipadam.
 
 ========================================================================
+SEMAKAN PERATURAN 8 (IN-APP MANUAL UPDATER)
+========================================================================
+- Status Semasa : BELUM DIBINA (dijadualkan pada Fasa 3).
+- Persediaan Fasa 1:
+  * Workflow .github/workflows/android-release.yml sudah menjana &
+    mengemaskini version.json serta muat naik Dpad-vX.Y.Z-signed.apk.
+  * Kebenaran REQUEST_INSTALL_PACKAGES, FOREGROUND_SERVICE,
+    FOREGROUND_SERVICE_DATA_SYNC, WAKE_LOCK, POST_NOTIFICATIONS serta
+    FileProvider (res/xml/file_paths.xml) dan BuildConfig.GITHUB_REPO
+    sudah disediakan.
+
+========================================================================
 REKOD STATUS KERJA
 ========================================================================
 
 [1] SUDAH DILAKSANAKAN
-- Mencipta repositori GitHub MuzRC/Dpad (branch main, README.md).
-- Menetapkan semua GitHub Actions Secrets (GEMINI_API_KEY, KEY_ALIAS,
-  KEY_PASSWORD, KEYSTORE_BASE64, STORE_PASSWORD).
-- Menerima templat rujukan CI/CD (android-release.yml.txt).
-- Menjana fail PANDUAN_HANDOFF_AI.txt (Fasa 0) dengan struktur tree
-  terkunci dan semua peraturan handoff.
+- Fasa 0: Mencipta repositori GitHub MuzRC/Dpad, menetapkan semua
+  GitHub Actions Secrets, dan menyediakan PANDUAN_HANDOFF_AI.txt.
+- Fasa 1: Menjana struktur asas projek Android Kotlin + Gradle 8.10.2
+  (AGP 8.7.3, Kotlin 2.0.21, JDK 21, ViewBinding, R8/ProGuard),
+  menyesuaikan .github/workflows/android-release.yml untuk MuzRC/Dpad
+  (tanpa Rust, auto-versioning, Gemini 3.5 Flash Lite release notes,
+  zipalign/apksigner, GitHub Release & version.json), DpadPrefs.kt,
+  kerangka MainActivity.kt, sumber tema gelap, ikon pelancar adaptif,
+  dan file_paths.xml.
 
 [2] SEDANG DILAKSANAKAN
-- Menunggu arahan pengguna untuk memulakan Fasa 1 (Setup projek Android
-  & workflow GitHub Actions).
+- Menunggu pengesahan pengguna untuk memulakan Fasa 2 (Enjin
+  AccessibilityService, Floating Remote TV Overlay & Quick Settings Tile).
 
 [3] DALAM PERANCANGAN
-- Fasa 1: Struktur asas projek Android Kotlin + Gradle +
-          .github/workflows/android-release.yml (disesuaikan untuk
-          MuzRC/Dpad daripada templat pengguna).
-- Fasa 2: AccessibilityService (GLOBAL_ACTION_DPAD_UP/DOWN/LEFT/RIGHT/
-          CENTER, BACK, HOME), Floating Overlay Remote TV (D-Pad, OK,
-          long-press auto-repeat, mod bubble/sorok, seret posisi, laras
-          opacity & saiz, Volume via AudioManager) & Quick Settings Tile.
-- Fasa 3: UI Tetapan (MainActivity), pilihan auto-muncul ikut app TV,
-          serta ciri Butang Update Manual dalam app (muat turun
-          berterusan walau skrin off, auto-install selepas muat turun,
-          elak install freeze, integrasi version.json GitHub).
+- Fasa 2: DpadAccessibilityService (GLOBAL_ACTION_DPAD_UP/DOWN/LEFT/
+          RIGHT/CENTER, BACK, HOME), FloatingRemoteOverlay (D-Pad 4 arah,
+          OK, tekan-tahan auto-repeat, Back, Home, Volume +/-/Mute via
+          AudioManager, mod bubble/sorok, seret posisi, laras saiz &
+          kelutsinaran, auto-muncul ikut senarai app TV), DpadTileService
+          (Quick Settings Tile), dan kemaskini AndroidManifest.xml.
+- Fasa 3: UI Tetapan penuh dalam MainActivity (status izin Accessibility,
+          suis on/off, slider saiz/opacity/kelajuan repeat, pemilih app
+          TV auto-muncul, sokongan dwibahasa BM/EN) + Butang Update
+          Manual dalam app (Foreground Service + PARTIAL_WAKE_LOCK untuk
+          muat turun berterusan walau skrin off, auto-install selepas
+          muat turun tanpa install freeze, integrasi version.json GitHub).
