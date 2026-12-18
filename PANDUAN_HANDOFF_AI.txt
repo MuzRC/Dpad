@@ -3,7 +3,7 @@ PANDUAN HANDOFF AI — PROJEK: MuzRC/Dpad (Dpad Android)
 ========================================================================
 Repositori : https://github.com/MuzRC/Dpad
 Branch     : main
-Kemaskini  : 2026-12-18 (Fasa 2 - Enjin Accessibility, Remote Terapung & Tile)
+Kemaskini  : 2026-12-18 (Fasa 3 - UI Tetapan, Pemilih App TV & Manual Updater)
 Penerangan : Aplikasi Remote TV terapung (floating overlay) untuk
              telefon Android bagi mengawal aplikasi Android TV pada
              peranti yang sama.
@@ -44,9 +44,15 @@ STRUKTUR FAIL REPOSITORI (tree)
 │           │               │   └── DpadPrefs.kt
 │           │               ├── overlay
 │           │               │   └── FloatingRemoteOverlay.kt
-│           │               └── service
-│           │                   ├── DpadAccessibilityService.kt
-│           │                   └── DpadTileService.kt
+│           │               ├── service
+│           │               │   ├── DpadAccessibilityService.kt
+│           │               │   └── DpadTileService.kt
+│           │               ├── ui
+│           │               │   └── AppPickerDialog.kt
+│           │               └── updater
+│           │                   ├── UpdateDownloadService.kt
+│           │                   ├── UpdateManager.kt
+│           │                   └── UpdateModels.kt
 │           └── res
 │               ├── drawable
 │               │   ├── bg_action_btn.xml
@@ -55,6 +61,8 @@ STRUKTUR FAIL REPOSITORI (tree)
 │               │   ├── bg_dpad_ring.xml
 │               │   ├── bg_ok_btn.xml
 │               │   ├── bg_remote_panel.xml
+│               │   ├── bg_search_input.xml
+│               │   ├── bg_status_dot.xml
 │               │   ├── ic_arrow_down.xml
 │               │   ├── ic_arrow_left.xml
 │               │   ├── ic_arrow_right.xml
@@ -72,6 +80,8 @@ STRUKTUR FAIL REPOSITORI (tree)
 │               │   └── ic_vol_up.xml
 │               ├── layout
 │               │   ├── activity_main.xml
+│               │   ├── dialog_app_picker.xml
+│               │   ├── item_app_picker.xml
 │               │   ├── overlay_remote_bubble.xml
 │               │   └── overlay_remote_panel.xml
 │               ├── mipmap-anydpi-v26
@@ -123,14 +133,31 @@ Arahan ini dilarang dipadam.
 ========================================================================
 SEMAKAN PERATURAN 8 (IN-APP MANUAL UPDATER)
 ========================================================================
-- Status Semasa : BELUM DIBINA (dijadualkan pada Fasa 3).
-- Persediaan Sedia Ada (Fasa 1 & Fasa 2):
-  * Workflow .github/workflows/android-release.yml sudah menjana &
-    mengemaskini version.json serta muat naik Dpad-vX.Y.Z-signed.apk.
-  * Kebenaran REQUEST_INSTALL_PACKAGES, FOREGROUND_SERVICE,
-    FOREGROUND_SERVICE_DATA_SYNC, WAKE_LOCK, POST_NOTIFICATIONS serta
-    FileProvider (res/xml/file_paths.xml) dan BuildConfig.GITHUB_REPO
-    sudah tersedia dalam AndroidManifest.xml.
+- Status Semasa : SIAP DIBINA & DISEPADUKAN (Fasa 3).
+- Komponen Pelaksanaan:
+  * Butang Update Manual dalam MainActivity ("Semak Kemaskini" ->
+    "Muat Turun & Pasang" / "Batal Muat Turun" / "Pasang Sekarang").
+  * Baca version.json GitHub secara langsung (cache-busted) dengan
+    sandaran GitHub Releases API (releases/latest).
+  * Muat Turun Skrin-Off Berterusan: UpdateDownloadService dijalankan
+    sebagai Foreground Service (foregroundServiceType="dataSync")
+    dengan PARTIAL_WAKE_LOCK dan WifiLock serta pengendalian lencongan
+    HTTP GitHub (301/302/303/307/308), simpanan atomik (.part -> .apk)
+    di filesDir/updates/ (tidak dipadam sistem), dan pengesahan
+    integriti APK (getPackageArchiveInfo + padanan packageName).
+  * Auto-Install & Anti-Freeze:
+    1) Menyorok overlay terapung secara automatik (200ms penangguhan
+       selepas penutupan overlay) sebelum melancarkan PackageInstaller
+       supaya perlindungan tapjacking Android tidak membekukan butang
+       "Pasang".
+    2) Semua I/O rangkaian, penulisan fail, dan pengesahan APK berjalan
+       di Dispatchers.IO (tiada sekatan Main Thread).
+    3) Pemberian izin URI FileProvider secara eksplisit kepada pemasang
+       sistem + semakan izin "Pasang aplikasi tidak diketahui" yang
+       menyambung pemasangan automatik apabila kembali dari Tetapan.
+    4) Jika skrin padam semasa muat turun tamat, notifikasi keutamaan
+       tinggi dipaparkan dan pemasangan dilancarkan automatik sebaik
+       aplikasi dibuka semula.
 
 ========================================================================
 REKOD STATUS KERJA
@@ -141,41 +168,32 @@ REKOD STATUS KERJA
   GitHub Actions Secrets, dan menyediakan PANDUAN_HANDOFF_AI.txt.
 - Fasa 1: Menjana struktur asas projek Android Kotlin + Gradle 8.10.2,
   menyesuaikan .github/workflows/android-release.yml untuk MuzRC/Dpad,
-  DpadPrefs.kt, kerangka MainActivity.kt, tema gelap, ikon pelancar,
-  dan file_paths.xml.
-- Fasa 2: Membina teras fungsi Remote TV Terapung:
-  * DpadAccessibilityService.kt (GLOBAL_ACTION_DPAD_UP/DOWN/LEFT/RIGHT/
-    CENTER untuk Android 13+, GLOBAL_ACTION_BACK, GLOBAL_ACTION_HOME,
-    Volume +/-/Mute via AudioManager, auto-muncul ikut pakej app TV,
-    sinkronisasi DpadPrefs & Quick Settings Tile).
-  * FloatingRemoteOverlay.kt (TYPE_ACCESSIBILITY_OVERLAY tidak curi
-    fokus, bulatan D-Pad 4 arah + OK, tekan-tahan auto-repeat boleh
-    laras, Back, Home, Volume +/-/Mute, mod bubble/sorok, seret posisi
-    dengan had sempadan potret/landskap, skala & kelutsinaran langsung,
-    maklum balas getaran haptik).
-  * DpadTileService.kt (Quick Settings Tile dengan sokongan PendingIntent
-    Android 14+ untuk buka Accessibility Settings atau toggle remote).
-  * Reka bentuk XML & ikon vektor (overlay_remote_panel.xml,
-    overlay_remote_bubble.xml, dpad_accessibility_service.xml,
-    drawable bentuk & ikon) serta kemaskini AndroidManifest.xml dan
-    strings.xml.
+  DpadPrefs.kt, tema gelap, ikon pelancar adaptif, dan file_paths.xml.
+- Fasa 2: Membina teras Remote TV Terapung:
+  * DpadAccessibilityService.kt (D-Pad Android 13+, Back, Home, Volume,
+    auto-muncul ikut app TV).
+  * FloatingRemoteOverlay.kt (bulatan D-Pad + OK, long-press auto-repeat,
+    mod bubble/sorok, seret posisi, skala/opacity langsung, haptik).
+  * DpadTileService.kt (Quick Settings Tile).
+- Fasa 3: Melengkapkan UI Tetapan & Sistem Kemaskini Manual:
+  * MainActivity.kt & activity_main.xml (kad status izin Accessibility
+    langsung, suis hidup/mati remote & mod bubble, butang reset posisi,
+    slider saiz/kelutsinaran/kelajuan tekan-tahan, suis volume & haptik,
+    kawalan mod auto-muncul, serta kad kemaskini aplikasi).
+  * AppPickerDialog.kt (pemilih aplikasi TV berbilang dengan carian —
+    menyokong kedua-dua LAUNCHER biasa dan LEANBACK_LAUNCHER Android TV).
+  * UpdateModels.kt, UpdateManager.kt, & UpdateDownloadService.kt
+    (butang update manual, muat turun skrin-off berterusan, auto-install
+    selepas muat turun, perlindungan anti-freeze overlay & pembersihan
+    APK lama secara automatik).
+  * Kemaskini AndroidManifest.xml (pendaftaran UpdateDownloadService &
+    ACCESS_WIFI_STATE) dan strings.xml.
 
 [2] SEDANG DILAKSANAKAN
-- Menunggu pengesahan pengguna untuk memulakan Fasa 3 (UI Tetapan
-  MainActivity + Pemilih App TV Auto-Muncul + Butang Update Manual
-  skrin-off & auto-install anti-freeze).
+- Sedia untuk binaan APK keluaran penuh melalui GitHub Actions dan
+  ujian di peranti Android 13+ pengguna.
 
 [3] DALAM PERANCANGAN
-- Fasa 3:
-  * UI Tetapan penuh dalam MainActivity (kad status izin Accessibility
-    + butang terus ke Settings, suis hidup/mati remote, mod bubble,
-    slider saiz / kelutsinaran / kelajuan auto-repeat, suis butang
-    volume & getaran haptik, pemilih senarai app TV untuk mod
-    auto-muncul).
-  * Sistem In-App Manual Updater (Peraturan 8): Butang "Semak & Muat
-    Turun Kemaskini" dalam app yang baca version.json dari GitHub,
-    jalankan Foreground Service (dataSync) + PARTIAL_WAKE_LOCK supaya
-    muat turun berjalan berterusan walau skrin off, semak integriti
-    fail APK, dan auto-lancarkan pemasangan (PackageInstaller /
-    FileProvider intent yang tidak menyebabkan install freeze) serta
-    rekod butang pasang semula jika skrin sedang padam semasa selesai.
+- Ujian lapangan ke atas aplikasi Android TV yang dipasang di telefon
+  pengguna serta penalaan susun atur/butang tambahan (contohnya mod
+  Shizuku atau butang media Play/Pause/Menu jika diperlukan kemudian).

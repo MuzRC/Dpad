@@ -33,4 +33,74 @@
     <string name="cd_btn_vol_up">Kuatkan bunyi</string>
     <string name="remote_header_title">DPAD TV</string>
     <string name="btn_ok_text">OK</string>
+
+    <!-- Phase 3: Main Settings UI -->
+    <string name="section_accessibility">Status Servis Accessibility</string>
+    <string name="status_service_active">Aktif &amp; Bersedia</string>
+    <string name="status_service_inactive">Belum Diaktifkan</string>
+    <string name="desc_accessibility_guide">Hidupkan servis "Dpad Remote TV" dalam Tetapan Accessibility supaya butang D-Pad dan remote terapung dapat berfungsi.</string>
+    <string name="btn_open_accessibility">Buka Tetapan Accessibility</string>
+
+    <string name="section_remote_control">Kawalan Remote Terapung</string>
+    <string name="label_show_overlay">Papar Remote Terapung</string>
+    <string name="label_bubble_mode">Mod Ikon Bulat (Sorok)</string>
+    <string name="btn_reset_position">Reset Posisi Remote</string>
+    <string name="toast_position_reset">Posisi remote telah ditetapkan semula.</string>
+    <string name="tip_quick_tile">Tip: Anda juga boleh tambah butang "Remote Dpad" pada panel Quick Settings dari bar notifikasi.</string>
+
+    <string name="section_appearance">Penyesuaian Remote</string>
+    <string name="label_remote_size">Saiz Remote: %1$d%%</string>
+    <string name="label_remote_alpha">Kelutsinaran: %1$d%%</string>
+    <string name="label_repeat_speed">Kelajuan Tekan-Tahan: %1$d ms</string>
+    <string name="label_show_volume">Papar Butang Volume (+/- &amp; Mute)</string>
+    <string name="label_haptic_feedback">Getaran Haptik Semasa Tekan</string>
+
+    <string name="section_auto_show">Auto-Muncul Ikut App TV</string>
+    <string name="label_auto_show_mode">Auto-Muncul Untuk App Terpilih</string>
+    <string name="desc_auto_show">Remote akan muncul secara automatik bila anda membuka aplikasi TV yang dipilih, dan tersembunyi bila keluar.</string>
+    <string name="auto_show_none_selected">Tiada aplikasi dipilih lagi.</string>
+    <string name="auto_show_count_selected">%1$d aplikasi dipilih</string>
+    <string name="btn_pick_tv_apps">Pilih Aplikasi TV</string>
+
+    <!-- Phase 3: App Picker Dialog -->
+    <string name="dialog_pick_apps_title">Pilih Aplikasi TV</string>
+    <string name="dialog_search_apps_hint">Cari nama atau pakej aplikasi…</string>
+    <string name="dialog_loading_apps">Memuatkan senarai aplikasi…</string>
+    <string name="dialog_no_apps_found">Tiada aplikasi ditemui.</string>
+    <string name="btn_save">Simpan</string>
+    <string name="btn_cancel">Batal</string>
+    <string name="btn_clear_all">Kosongkan</string>
+
+    <!-- Phase 3: In-App Manual Updater (Rule 8) -->
+    <string name="section_updater">Kemas Kini Aplikasi</string>
+    <string name="updater_idle_desc">Semak versi baharu terus dari GitHub. Muat turun berjalan di latar belakang walau skrin padam dan dipasang automatik selepas selesai.</string>
+    <string name="updater_checking">Menyemak kemaskini dari GitHub…</string>
+    <string name="updater_up_to_date">Aplikasi sudah berada pada versi terkini (v%1$s).</string>
+    <string name="updater_available_title">Versi baharu tersedia: v%1$s (Build %2$d)</string>
+    <string name="updater_downloading_progress">Memuat turun v%1$s… %2$d%% (%3$s)</string>
+    <string name="updater_downloading_indeterminate">Memuat turun v%1$s… (%2$s)</string>
+    <string name="updater_ready_to_install">Muat turun v%1$s selesai. Sedia untuk dipasang.</string>
+    <string name="updater_launching_installer">Membuka pemasang sistem untuk v%1$s…</string>
+    <string name="updater_error_format">Gagal: %1$s</string>
+
+    <string name="btn_check_update">Semak Kemaskini</string>
+    <string name="btn_download_install">Muat Turun &amp; Pasang</string>
+    <string name="btn_cancel_download">Batal Muat Turun</string>
+    <string name="btn_install_now">Pasang Sekarang</string>
+    <string name="btn_retry">Cuba Lagi</string>
+
+    <string name="updater_perm_unknown_sources_title">Izin Pemasangan Diperlukan</string>
+    <string name="updater_perm_unknown_sources_msg">Benarkan "Pasang aplikasi tidak diketahui" untuk Dpad supaya kemaskini dapat dipasang secara automatik tanpa sangkut.</string>
+    <string name="btn_open_settings">Buka Tetapan</string>
+
+    <string name="notif_channel_progress_name">Muat Turun Kemaskini Dpad</string>
+    <string name="notif_channel_progress_desc">Memaparkan kemajuan muat turun APK kemaskini di latar belakang.</string>
+    <string name="notif_channel_ready_name">Kemaskini Sedia Dipasang</string>
+    <string name="notif_channel_ready_desc">Memaklumkan apabila APK kemaskini selesai dimuat turun.</string>
+    <string name="notif_downloading_title">Memuat turun Dpad v%1$s</string>
+    <string name="notif_downloading_body_percent">%1$d%% (%2$s) — Berjalan walau skrin padam</string>
+    <string name="notif_downloading_body_indeterminate">%1$s dimuat turun…</string>
+    <string name="notif_ready_title">Dpad v%1$s sedia dipasang</string>
+    <string name="notif_ready_body">Tekan notifikasi ini untuk memasang kemaskini sekarang.</string>
+    <string name="notif_failed_title">Muat turun Dpad gagal</string>
 </resources>
