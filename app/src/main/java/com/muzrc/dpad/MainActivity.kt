@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.speech.SpeechRecognizer
 import android.view.View
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -26,6 +27,7 @@ import com.muzrc.dpad.updater.UpdateInfo
 import com.muzrc.dpad.updater.UpdateManager
 import com.muzrc.dpad.updater.UpdateState
 import com.muzrc.dpad.voice.CloudTranscriber
+import com.muzrc.dpad.voice.GeminiLiveClient
 import com.muzrc.dpad.voice.MediaProjectionRequestActivity
 import com.muzrc.dpad.voice.TranscriptStateHolder
 import com.muzrc.dpad.voice.TranscriptUiState
@@ -216,9 +218,32 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // --- Phase 4: Cloud Voice Transcript & API Key ---
+    // --- Phase 4 & 5: Real-Time Voice Transcript (Gemini Live WS + Android SpeechRecognizer + REST) ---
 
     private fun setupVoiceTranscriptControls() {
+        val initialEngineChip = when (prefs.transcriptEngine) {
+            DpadPrefs.ENGINE_GEMINI_LIVE -> R.id.chipEngineLive
+            DpadPrefs.ENGINE_SPEECH_RECOGNIZER -> R.id.chipEngineSpeech
+            DpadPrefs.ENGINE_REST_CHUNK -> R.id.chipEngineRest
+            else -> R.id.chipEngineHybrid
+        }
+        binding.chipGroupEngine.check(initialEngineChip)
+        binding.chipGroupEngine.setOnCheckedStateChangeListener { _, checkedIds ->
+            val checkedId = checkedIds.firstOrNull() ?: return@setOnCheckedStateChangeListener
+            val nextEngine = when (checkedId) {
+                R.id.chipEngineLive -> DpadPrefs.ENGINE_GEMINI_LIVE
+                R.id.chipEngineSpeech -> DpadPrefs.ENGINE_SPEECH_RECOGNIZER
+                R.id.chipEngineRest -> DpadPrefs.ENGINE_REST_CHUNK
+                else -> DpadPrefs.ENGINE_HYBRID
+            }
+            if (prefs.transcriptEngine != nextEngine) {
+                saveCurrentApiKeyFields(silent = true)
+                prefs.transcriptEngine = nextEngine
+                refreshVoiceEngineVisibility()
+                binding.tvApiTestStatus.visibility = View.GONE
+            }
+        }
+
         val isGroq = prefs.cloudProvider == DpadPrefs.PROVIDER_GROQ
         binding.toggleProvider.check(if (isGroq) R.id.btnProviderGroq else R.id.btnProviderGemini)
         refreshProviderFields()
@@ -234,6 +259,7 @@ class MainActivity : AppCompatActivity() {
                 saveCurrentApiKeyFields(silent = true)
                 prefs.cloudProvider = newProvider
                 refreshProviderFields()
+                refreshVoiceEngineVisibility()
                 binding.tvApiTestStatus.visibility = View.GONE
             }
         }
@@ -247,6 +273,24 @@ class MainActivity : AppCompatActivity() {
             val provider = prefs.cloudProvider
             val key = prefs.getActiveApiKey()
             val model = prefs.getActiveModel()
+            val liveModel = prefs.geminiLiveModel
+            val effectiveEngine = prefs.resolveEffectiveEngine()
+
+            if (effectiveEngine == DpadPrefs.ENGINE_SPEECH_RECOGNIZER && key.isBlank()) {
+                val available = SpeechRecognizer.isRecognitionAvailable(this)
+                binding.tvApiTestStatus.visibility = View.VISIBLE
+                binding.tvApiTestStatus.setTextColor(
+                    ContextCompat.getColor(
+                        this,
+                        if (available) R.color.accent_ok else R.color.status_error
+                    )
+                )
+                binding.tvApiTestStatus.text = getString(
+                    if (available) R.string.speech_test_available else R.string.speech_test_unavailable
+                )
+                return@setOnClickListener
+            }
+
             if (key.isBlank()) {
                 Toast.makeText(this, getString(R.string.toast_api_key_missing), Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
@@ -257,9 +301,17 @@ class MainActivity : AppCompatActivity() {
             binding.tvApiTestStatus.text = getString(R.string.api_test_testing)
             binding.btnTestApiKey.isEnabled = false
 
+            val shouldTestLiveWs = provider == DpadPrefs.PROVIDER_GEMINI &&
+                (prefs.transcriptEngine == DpadPrefs.ENGINE_GEMINI_LIVE ||
+                    prefs.transcriptEngine == DpadPrefs.ENGINE_HYBRID)
+
             lifecycleScope.launch {
                 val res = withContext(Dispatchers.IO) {
-                    CloudTranscriber.testConnection(provider, key, model)
+                    if (shouldTestLiveWs) {
+                        GeminiLiveClient.testHandshake(key, liveModel)
+                    } else {
+                        CloudTranscriber.testConnection(provider, key, model)
+                    }
                 }
                 binding.btnTestApiKey.isEnabled = true
                 res.onSuccess { label ->
@@ -279,6 +331,21 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        val initialLangBtn = when (prefs.speechLanguage) {
+            DpadPrefs.SPEECH_LANG_MS -> R.id.btnLangMs
+            DpadPrefs.SPEECH_LANG_EN -> R.id.btnLangEn
+            else -> R.id.btnLangAuto
+        }
+        binding.toggleSpeechLang.check(initialLangBtn)
+        binding.toggleSpeechLang.addOnButtonCheckedListener { _, checkedId, isChecked ->
+            if (!isChecked) return@addOnButtonCheckedListener
+            prefs.speechLanguage = when (checkedId) {
+                R.id.btnLangMs -> DpadPrefs.SPEECH_LANG_MS
+                R.id.btnLangEn -> DpadPrefs.SPEECH_LANG_EN
+                else -> DpadPrefs.SPEECH_LANG_AUTO
+            }
+        }
+
         val isAppAudio = prefs.transcriptSource == DpadPrefs.SOURCE_APP_AUDIO
         binding.toggleAudioSource.check(if (isAppAudio) R.id.btnSourceAppAudio else R.id.btnSourceMic)
         binding.toggleAudioSource.addOnButtonCheckedListener { _, checkedId, isChecked ->
@@ -288,6 +355,7 @@ class MainActivity : AppCompatActivity() {
             } else {
                 DpadPrefs.SOURCE_MIC
             }
+            refreshVoiceEngineVisibility()
         }
 
         val isTranslate = prefs.transcriptMode == DpadPrefs.MODE_TRANSLATE_MS
@@ -301,9 +369,8 @@ class MainActivity : AppCompatActivity() {
             } else {
                 DpadPrefs.MODE_TRANSCRIBE
             }
-            updateGroqTranslateHint()
+            refreshVoiceEngineVisibility()
         }
-        updateGroqTranslateHint()
 
         val initialChunk = prefs.transcriptChunkSeconds.coerceIn(2, 8)
         binding.sliderChunkSeconds.value = initialChunk.toFloat()
@@ -341,12 +408,14 @@ class MainActivity : AppCompatActivity() {
             }
 
             saveCurrentApiKeyFields(silent = true)
-            if (prefs.getActiveApiKey().isBlank()) {
+            if (prefs.requiresApiKey() && prefs.getActiveApiKey().isBlank()) {
                 Toast.makeText(this, getString(R.string.toast_api_key_missing), Toast.LENGTH_LONG).show()
                 return@setOnClickListener
             }
             MediaProjectionRequestActivity.launch(this, prefs.transcriptSource)
         }
+
+        refreshVoiceEngineVisibility()
     }
 
     private fun refreshProviderFields() {
@@ -356,24 +425,62 @@ class MainActivity : AppCompatActivity() {
         )
         binding.etApiKey.setText(if (isGroq) prefs.groqApiKey else prefs.geminiApiKey)
         binding.etModelName.setText(if (isGroq) prefs.groqModel else prefs.geminiModel)
-        updateGroqTranslateHint()
+        binding.etLiveModelName.setText(prefs.geminiLiveModel)
     }
 
-    private fun updateGroqTranslateHint() {
-        val showHint = prefs.cloudProvider == DpadPrefs.PROVIDER_GROQ &&
-            prefs.transcriptMode == DpadPrefs.MODE_TRANSLATE_MS
-        binding.tvGroqTranslateHint.visibility = if (showHint) View.VISIBLE else View.GONE
+    private fun refreshVoiceEngineVisibility() {
+        val isGroq = prefs.cloudProvider == DpadPrefs.PROVIDER_GROQ
+        val engine = prefs.transcriptEngine
+        val effective = prefs.resolveEffectiveEngine()
+
+        val showLiveModel = !isGroq && engine != DpadPrefs.ENGINE_REST_CHUNK
+        binding.tilLiveModelName.visibility = if (showLiveModel) View.VISIBLE else View.GONE
+
+        val showRestModel = isGroq || engine == DpadPrefs.ENGINE_REST_CHUNK
+        binding.tilModelName.visibility = if (showRestModel) View.VISIBLE else View.GONE
+
+        val showSpeechLang = engine == DpadPrefs.ENGINE_HYBRID ||
+            engine == DpadPrefs.ENGINE_SPEECH_RECOGNIZER
+        binding.tvSpeechLangLabel.visibility = if (showSpeechLang) View.VISIBLE else View.GONE
+        binding.toggleSpeechLang.visibility = if (showSpeechLang) View.VISIBLE else View.GONE
+
+        val showChunkSlider = effective == DpadPrefs.ENGINE_REST_CHUNK
+        binding.tvChunkSecondsLabel.visibility = if (showChunkSlider) View.VISIBLE else View.GONE
+        binding.sliderChunkSeconds.visibility = if (showChunkSlider) View.VISIBLE else View.GONE
+
+        val showGroqHint = isGroq && prefs.transcriptMode == DpadPrefs.MODE_TRANSLATE_MS
+        binding.tvGroqTranslateHint.visibility = if (showGroqHint) View.VISIBLE else View.GONE
+
+        binding.tvEngineHint.text = when (effective) {
+            DpadPrefs.ENGINE_SPEECH_RECOGNIZER -> {
+                if (prefs.transcriptMode == DpadPrefs.MODE_TRANSLATE_MS) {
+                    getString(R.string.engine_hint_speech_no_translate)
+                } else {
+                    getString(R.string.engine_hint_speech_active)
+                }
+            }
+            DpadPrefs.ENGINE_GEMINI_LIVE -> {
+                if (prefs.transcriptSource == DpadPrefs.SOURCE_APP_AUDIO) {
+                    getString(R.string.engine_hint_live_tv)
+                } else {
+                    getString(R.string.engine_hint_live_mic)
+                }
+            }
+            else -> getString(R.string.engine_hint_rest_active)
+        }
     }
 
     private fun saveCurrentApiKeyFields(silent: Boolean) {
         val key = binding.etApiKey.text?.toString()?.trim().orEmpty()
         val model = binding.etModelName.text?.toString()?.trim().orEmpty()
+        val liveModel = binding.etLiveModelName.text?.toString()?.trim().orEmpty()
         if (prefs.cloudProvider == DpadPrefs.PROVIDER_GROQ) {
             prefs.groqApiKey = key
             prefs.groqModel = model.ifEmpty { DpadPrefs.DEFAULT_GROQ_MODEL }
         } else {
             prefs.geminiApiKey = key
             prefs.geminiModel = model.ifEmpty { DpadPrefs.DEFAULT_GEMINI_MODEL }
+            prefs.geminiLiveModel = liveModel.ifEmpty { DpadPrefs.DEFAULT_GEMINI_LIVE_MODEL }
         }
         if (!silent) {
             Toast.makeText(this, getString(R.string.toast_api_key_saved), Toast.LENGTH_SHORT).show()
@@ -400,8 +507,9 @@ class MainActivity : AppCompatActivity() {
         )
 
         val previewText = when {
-            state.fullTranscript.isNotBlank() -> state.fullTranscript
+            state.displayTranscript.isNotBlank() -> state.displayTranscript
             !state.errorMessage.isNullOrBlank() -> state.errorMessage
+            state.isRunning && state.statusDetail.isNotBlank() -> state.statusDetail
             state.isRunning -> getString(R.string.caption_status_listening)
             else -> ""
         }

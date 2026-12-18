@@ -7,6 +7,9 @@ import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.PixelFormat
 import android.os.Build
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
 import android.util.TypedValue
 import android.view.ContextThemeWrapper
 import android.view.Gravity
@@ -85,15 +88,21 @@ class FloatingCaptionOverlay(
         val status = view.findViewById<TextView>(R.id.tvCaptionStatus)
         val body = view.findViewById<TextView>(R.id.tvCaptionText)
 
-        badge.text = if (state.source == DpadPrefs.SOURCE_APP_AUDIO) {
+        val sourceBadge = if (state.source == DpadPrefs.SOURCE_APP_AUDIO) {
             context.getString(R.string.caption_badge_tv_audio)
         } else {
             context.getString(R.string.caption_badge_mic)
         }
+        badge.text = if (state.activeEngineLabel.isNotBlank()) {
+            "$sourceBadge • ${state.activeEngineLabel}"
+        } else {
+            sourceBadge
+        }
 
         val dotColorRes = when {
             !state.errorMessage.isNullOrBlank() -> R.color.status_error
-            state.isProcessing -> R.color.status_warn
+            state.isProcessing || state.statusDetail.contains("Menyambung", ignoreCase = true) ->
+                R.color.status_warn
             else -> R.color.accent_ok
         }
         dot.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(context, dotColorRes))
@@ -101,15 +110,38 @@ class FloatingCaptionOverlay(
         status.text = when {
             !state.errorMessage.isNullOrBlank() -> state.errorMessage
             state.isProcessing -> context.getString(R.string.caption_status_processing)
+            state.statusDetail.isNotBlank() -> state.statusDetail
             else -> context.getString(R.string.caption_status_listening)
         }
 
         body.setTextSize(TypedValue.COMPLEX_UNIT_SP, prefs.captionFontSizeSp.toFloat())
+        val committed = state.fullTranscript.trim()
+        val partial = state.livePartial.trim()
+
         body.text = when {
-            state.fullTranscript.isNotBlank() -> state.fullTranscript
+            committed.isNotEmpty() || partial.isNotEmpty() -> buildStyledCaption(committed, partial)
             !state.errorMessage.isNullOrBlank() -> state.errorMessage
             else -> context.getString(R.string.caption_status_ready)
         }
+    }
+
+    private fun buildStyledCaption(committed: String, partial: String): CharSequence {
+        if (partial.isEmpty()) return committed
+        val builder = SpannableStringBuilder()
+        if (committed.isNotEmpty()) {
+            builder.append(committed)
+            builder.append('\n')
+        }
+        val start = builder.length
+        builder.append(partial)
+        val accentColor = ContextCompat.getColor(context, R.color.accent_primary)
+        builder.setSpan(
+            ForegroundColorSpan(accentColor),
+            start,
+            builder.length,
+            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+        )
+        return builder
     }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -137,7 +169,7 @@ class FloatingCaptionOverlay(
         setupDragListener(header, view, params)
 
         view.findViewById<ImageButton>(R.id.btnCaptionCopy).setOnClickListener {
-            val text = TranscriptStateHolder.state.value.fullTranscript
+            val text = TranscriptStateHolder.state.value.displayTranscript
             if (text.isNotBlank()) {
                 runCatching {
                     val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager

@@ -353,7 +353,7 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- Card 5: Phase 4 Cloud Voice Transcript & API Key -->
+        <!-- Card 5: Phase 4 & 5 Real-Time Voice Transcript (Gemini Live WS + SpeechRecognizer + REST) -->
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -384,6 +384,64 @@
                     android:text="@string/desc_voice_transcript"
                     android:textColor="@color/text_secondary"
                     android:textSize="12sp" />
+
+                <!-- Phase 5: Real-Time Engine Selector -->
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:text="@string/label_transcript_engine"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="12sp" />
+
+                <com.google.android.material.chip.ChipGroup
+                    android:id="@+id/chipGroupEngine"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    app:selectionRequired="true"
+                    app:singleSelection="true">
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipEngineHybrid"
+                        style="@style/Widget.Material3.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:checkable="true"
+                        android:text="@string/engine_hybrid" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipEngineLive"
+                        style="@style/Widget.Material3.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:checkable="true"
+                        android:text="@string/engine_gemini_live" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipEngineSpeech"
+                        style="@style/Widget.Material3.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:checkable="true"
+                        android:text="@string/engine_speech_mic" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipEngineRest"
+                        style="@style/Widget.Material3.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:checkable="true"
+                        android:text="@string/engine_rest_chunk" />
+                </com.google.android.material.chip.ChipGroup>
+
+                <TextView
+                    android:id="@+id/tvEngineHint"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:textColor="@color/accent_primary"
+                    android:textSize="11sp" />
 
                 <!-- Cloud Provider Toggle -->
                 <TextView
@@ -446,7 +504,31 @@
                         android:textSize="13sp" />
                 </com.google.android.material.textfield.TextInputLayout>
 
-                <!-- Model Name Input -->
+                <!-- Gemini Live Model Name Input -->
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/tilLiveModelName"
+                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:hint="@string/hint_live_model_name"
+                    app:boxCornerRadiusBottomEnd="12dp"
+                    app:boxCornerRadiusBottomStart="12dp"
+                    app:boxCornerRadiusTopEnd="12dp"
+                    app:boxCornerRadiusTopStart="12dp"
+                    app:boxStrokeColor="@color/card_stroke">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/etLiveModelName"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="textNoSuggestions"
+                        android:maxLines="1"
+                        android:textColor="@color/text_primary"
+                        android:textSize="13sp" />
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <!-- REST Model Name Input -->
                 <com.google.android.material.textfield.TextInputLayout
                     android:id="@+id/tilModelName"
                     style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
@@ -542,6 +624,52 @@
                         android:textSize="12sp" />
                 </com.google.android.material.button.MaterialButtonToggleGroup>
 
+                <!-- SpeechRecognizer Language Toggle -->
+                <TextView
+                    android:id="@+id/tvSpeechLangLabel"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="@string/label_speech_language"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="12sp" />
+
+                <com.google.android.material.button.MaterialButtonToggleGroup
+                    android:id="@+id/toggleSpeechLang"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    app:selectionRequired="true"
+                    app:singleSelection="true">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnLangAuto"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/speech_lang_auto"
+                        android:textSize="12sp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnLangMs"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/speech_lang_ms"
+                        android:textSize="12sp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnLangEn"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/speech_lang_en"
+                        android:textSize="12sp" />
+                </com.google.android.material.button.MaterialButtonToggleGroup>
+
                 <!-- Transcript Mode Toggle -->
                 <TextView
                     android:layout_width="match_parent"
@@ -588,7 +716,7 @@
                     android:textSize="11sp"
                     android:visibility="gone" />
 
-                <!-- Chunk Duration & Font Size Sliders -->
+                <!-- Chunk Duration (REST only) & Font Size Sliders -->
                 <TextView
                     android:id="@+id/tvChunkSecondsLabel"
                     android:layout_width="match_parent"

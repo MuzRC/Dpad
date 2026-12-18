@@ -104,26 +104,52 @@
     <string name="notif_ready_body">Tekan notifikasi ini untuk memasang kemaskini sekarang.</string>
     <string name="notif_failed_title">Muat turun Dpad gagal</string>
 
-    <!-- Phase 4: Cloud Voice Transcript & API Key -->
-    <string name="section_voice_transcript">Transkrip Suara Real-Time (API Awan)</string>
-    <string name="desc_voice_transcript">Tukar suara mikrofon atau audio video app TV kepada teks sari kata terapung. Kunci API disimpan secara tempatan pada telefon anda sahaja.</string>
+    <!-- Phase 4 & 5: Real-Time Voice Transcript (Gemini Live WS + SpeechRecognizer + REST) -->
+    <string name="section_voice_transcript">Transkrip Suara Real-Time (Live &amp; Speech)</string>
+    <string name="desc_voice_transcript">Strim sari kata secara langsung menggunakan gabungan Android SpeechRecognizer (~0.2s percuma untuk Mikrofon) dan Gemini Live API WebSocket (~0.3–1s untuk Audio Video TV &amp; Terjemah ke BM).</string>
+
+    <string name="label_transcript_engine">Enjin Real-Time</string>
+    <string name="engine_hybrid">Auto (Gabung)</string>
+    <string name="engine_gemini_live">Gemini Live WS</string>
+    <string name="engine_speech_mic">Android Speech</string>
+    <string name="engine_rest_chunk">REST Segmen</string>
+
+    <string name="engine_hint_speech_active">Aktif: Android SpeechRecognizer (~0.2s, percuma tanpa kuota API untuk Mikrofon).</string>
+    <string name="engine_hint_speech_no_translate">Aktif: Android SpeechRecognizer (Mikrofon, transkrip bahasa asal sahaja). Tukar ke Auto atau Gemini Live untuk Terjemah ke BM.</string>
+    <string name="engine_hint_live_tv">Aktif: Gemini Live WebSocket (~0.3–1s strim berterusan untuk Audio Video TV).</string>
+    <string name="engine_hint_live_mic">Aktif: Gemini Live WebSocket (~0.3–1s strim berterusan untuk Mikrofon &amp; Terjemah).</string>
+    <string name="engine_hint_rest_active">Aktif: Mod REST Segmen (hantar klip audio mengikut selang saat yang ditetapkan).</string>
+
+    <string name="engine_badge_live">LIVE</string>
+    <string name="engine_badge_speech">SPEECH</string>
+    <string name="engine_badge_rest">REST</string>
+
     <string name="label_cloud_provider">Penyedia API Awan</string>
     <string name="provider_gemini">Gemini API</string>
     <string name="provider_groq">Groq Whisper</string>
     <string name="hint_gemini_api_key">Masukkan Gemini API Key (AIza…)</string>
     <string name="hint_groq_api_key">Masukkan Groq API Key (gsk_…)</string>
-    <string name="hint_model_name">Nama Model (cth. gemini-2.5-flash)</string>
-    <string name="btn_save_api_key">Simpan API Key</string>
+    <string name="hint_live_model_name">Model Gemini Live WS (cth. gemini-2.5-flash-native-audio-preview-12-2025)</string>
+    <string name="hint_model_name">Nama Model REST (cth. gemini-2.5-flash)</string>
+    <string name="btn_save_api_key">Simpan Tetapan</string>
     <string name="btn_test_api_key">Uji Sambungan</string>
-    <string name="toast_api_key_saved">Tetapan API Key disimpan secara tempatan.</string>
+    <string name="toast_api_key_saved">Tetapan API Key &amp; model disimpan secara tempatan.</string>
     <string name="toast_api_key_missing">Sila masukkan dan simpan API Key terlebih dahulu.</string>
-    <string name="api_test_testing">Menguji sambungan API Key…</string>
+    <string name="api_test_testing">Menguji sambungan…</string>
     <string name="api_test_success">Berjaya! Sambungan %1$s aktif.</string>
     <string name="api_test_failed">Ujian gagal: %1$s</string>
+    <string name="speech_test_available">Berjaya! Android SpeechRecognizer sedia digunakan (percuma, tiada API Key diperlukan).</string>
+    <string name="speech_test_unavailable">Perkhidmatan pengecaman suara Android tiada pada peranti ini. Gunakan Gemini Live WS.</string>
 
     <string name="label_audio_source">Sumber Audio</string>
     <string name="source_mic">Mikrofon</string>
     <string name="source_app_audio">Audio Video TV</string>
+
+    <string name="label_speech_language">Bahasa Android Speech (Mikrofon)</string>
+    <string name="speech_lang_auto">Auto</string>
+    <string name="speech_lang_ms">Melayu</string>
+    <string name="speech_lang_en">English</string>
+
     <string name="label_transcript_mode">Mod Output Teks</string>
     <string name="mode_transcribe_origin">Transkrip Asal</string>
     <string name="mode_translate_ms">Terjemah ke BM</string>
@@ -143,6 +169,7 @@
     <string name="caption_badge_mic">MIC</string>
     <string name="caption_badge_tv_audio">AUDIO TV</string>
     <string name="caption_status_listening">Mendengar…</string>
+    <string name="caption_status_speech_ready">Speech Sedia…</string>
     <string name="caption_status_processing">Memproses…</string>
     <string name="caption_status_ready">Sedia — bercakap atau mainkan video</string>
     <string name="caption_copied_toast">Teks transkrip disalin ke papan keratan.</string>

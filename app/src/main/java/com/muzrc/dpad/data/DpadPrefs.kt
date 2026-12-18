@@ -56,11 +56,15 @@ class DpadPrefs(context: Context) {
         get() = prefs.getString(KEY_LANGUAGE, "ms") ?: "ms"
         set(value) = prefs.edit().putString(KEY_LANGUAGE, value).apply()
 
-    // --- Phase 4: Cloud Voice Transcript & API Key ---
+    // --- Phase 4 & Phase 5: Cloud Voice Transcript, Gemini Live WS & Android SpeechRecognizer ---
 
     var cloudProvider: String
         get() = prefs.getString(KEY_CLOUD_PROVIDER, PROVIDER_GEMINI) ?: PROVIDER_GEMINI
         set(value) = prefs.edit().putString(KEY_CLOUD_PROVIDER, value).apply()
+
+    var transcriptEngine: String
+        get() = prefs.getString(KEY_TRANSCRIPT_ENGINE, ENGINE_HYBRID) ?: ENGINE_HYBRID
+        set(value) = prefs.edit().putString(KEY_TRANSCRIPT_ENGINE, value).apply()
 
     var geminiApiKey: String
         get() = prefs.getString(KEY_GEMINI_API_KEY, "")?.trim() ?: ""
@@ -74,6 +78,14 @@ class DpadPrefs(context: Context) {
             value.trim().ifEmpty { DEFAULT_GEMINI_MODEL }
         ).apply()
 
+    var geminiLiveModel: String
+        get() = prefs.getString(KEY_GEMINI_LIVE_MODEL, DEFAULT_GEMINI_LIVE_MODEL)?.trim()
+            ?.takeIf { it.isNotEmpty() } ?: DEFAULT_GEMINI_LIVE_MODEL
+        set(value) = prefs.edit().putString(
+            KEY_GEMINI_LIVE_MODEL,
+            value.trim().ifEmpty { DEFAULT_GEMINI_LIVE_MODEL }
+        ).apply()
+
     var groqApiKey: String
         get() = prefs.getString(KEY_GROQ_API_KEY, "")?.trim() ?: ""
         set(value) = prefs.edit().putString(KEY_GROQ_API_KEY, value.trim()).apply()
@@ -85,6 +97,10 @@ class DpadPrefs(context: Context) {
             KEY_GROQ_MODEL,
             value.trim().ifEmpty { DEFAULT_GROQ_MODEL }
         ).apply()
+
+    var speechLanguage: String
+        get() = prefs.getString(KEY_SPEECH_LANGUAGE, SPEECH_LANG_AUTO) ?: SPEECH_LANG_AUTO
+        set(value) = prefs.edit().putString(KEY_SPEECH_LANGUAGE, value).apply()
 
     var transcriptSource: String
         get() = prefs.getString(KEY_TRANSCRIPT_SOURCE, SOURCE_MIC) ?: SOURCE_MIC
@@ -120,6 +136,38 @@ class DpadPrefs(context: Context) {
     fun getActiveModel(): String =
         if (cloudProvider == PROVIDER_GROQ) groqModel else geminiModel
 
+    fun resolveEffectiveEngine(
+        source: String = transcriptSource,
+        mode: String = transcriptMode
+    ): String {
+        val cloudRealtimeOrRest = if (cloudProvider == PROVIDER_GROQ) {
+            ENGINE_REST_CHUNK
+        } else {
+            ENGINE_GEMINI_LIVE
+        }
+        return when (transcriptEngine) {
+            ENGINE_SPEECH_RECOGNIZER -> {
+                if (source == SOURCE_MIC) ENGINE_SPEECH_RECOGNIZER else cloudRealtimeOrRest
+            }
+            ENGINE_GEMINI_LIVE -> cloudRealtimeOrRest
+            ENGINE_REST_CHUNK -> ENGINE_REST_CHUNK
+            else -> {
+                if (source == SOURCE_MIC && mode == MODE_TRANSCRIBE) {
+                    ENGINE_SPEECH_RECOGNIZER
+                } else {
+                    cloudRealtimeOrRest
+                }
+            }
+        }
+    }
+
+    fun requiresApiKey(
+        source: String = transcriptSource,
+        mode: String = transcriptMode
+    ): Boolean {
+        return resolveEffectiveEngine(source, mode) != ENGINE_SPEECH_RECOGNIZER
+    }
+
     fun registerListener(listener: SharedPreferences.OnSharedPreferenceChangeListener) {
         prefs.registerOnSharedPreferenceChangeListener(listener)
     }
@@ -145,10 +193,13 @@ class DpadPrefs(context: Context) {
         const val KEY_LANGUAGE = "language_code"
 
         const val KEY_CLOUD_PROVIDER = "cloud_provider"
+        const val KEY_TRANSCRIPT_ENGINE = "transcript_engine"
         const val KEY_GEMINI_API_KEY = "gemini_api_key"
         const val KEY_GEMINI_MODEL = "gemini_model"
+        const val KEY_GEMINI_LIVE_MODEL = "gemini_live_model"
         const val KEY_GROQ_API_KEY = "groq_api_key"
         const val KEY_GROQ_MODEL = "groq_model"
+        const val KEY_SPEECH_LANGUAGE = "speech_language"
         const val KEY_TRANSCRIPT_SOURCE = "transcript_source"
         const val KEY_TRANSCRIPT_MODE = "transcript_mode"
         const val KEY_TRANSCRIPT_CHUNK_SEC = "transcript_chunk_sec"
@@ -160,7 +211,17 @@ class DpadPrefs(context: Context) {
         const val PROVIDER_GEMINI = "gemini"
         const val PROVIDER_GROQ = "groq"
         const val DEFAULT_GEMINI_MODEL = "gemini-2.5-flash"
+        const val DEFAULT_GEMINI_LIVE_MODEL = "gemini-2.5-flash-native-audio-preview-12-2025"
         const val DEFAULT_GROQ_MODEL = "whisper-large-v3-turbo"
+
+        const val ENGINE_HYBRID = "hybrid"
+        const val ENGINE_GEMINI_LIVE = "gemini_live"
+        const val ENGINE_SPEECH_RECOGNIZER = "speech_recognizer"
+        const val ENGINE_REST_CHUNK = "rest_chunk"
+
+        const val SPEECH_LANG_AUTO = "auto"
+        const val SPEECH_LANG_MS = "ms-MY"
+        const val SPEECH_LANG_EN = "en-US"
 
         const val SOURCE_MIC = "mic"
         const val SOURCE_APP_AUDIO = "app_audio"

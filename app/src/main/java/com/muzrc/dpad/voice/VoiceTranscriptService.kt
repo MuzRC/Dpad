@@ -25,6 +25,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.speech.SpeechRecognizer
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
@@ -56,8 +57,10 @@ class VoiceTranscriptService : Service() {
     private var senderJob: Job? = null
     private var audioRecord: AudioRecord? = null
     private var mediaProjection: MediaProjection? = null
-
     private var chunkChannel: Channel<ByteArray>? = null
+
+    private var geminiLiveClient: GeminiLiveClient? = null
+    private var androidSpeechEngine: AndroidSpeechEngine? = null
 
     private val projectionCallback = object : MediaProjection.Callback() {
         override fun onStop() {
@@ -86,13 +89,14 @@ class VoiceTranscriptService : Service() {
                     stopEverything()
                     return START_NOT_STICKY
                 }
-                if (prefs.getActiveApiKey().isBlank()) {
+                val engine = resolveRunnableEngine(DpadPrefs.SOURCE_MIC)
+                if (engine != DpadPrefs.ENGINE_SPEECH_RECOGNIZER && prefs.getActiveApiKey().isBlank()) {
                     TranscriptStateHolder.setError(getString(R.string.toast_api_key_missing))
                     stopEverything()
                     return START_NOT_STICKY
                 }
-                startForegroundForSource(DpadPrefs.SOURCE_MIC)
-                startAudioPipeline(DpadPrefs.SOURCE_MIC, projection = null)
+                startForegroundForSource(DpadPrefs.SOURCE_MIC, engine)
+                startPipelineForEngine(engine, DpadPrefs.SOURCE_MIC, projection = null)
             }
             ACTION_START_APP_AUDIO -> {
                 if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
@@ -105,6 +109,7 @@ class VoiceTranscriptService : Service() {
                     stopEverything()
                     return START_NOT_STICKY
                 }
+                val engine = resolveRunnableEngine(DpadPrefs.SOURCE_APP_AUDIO)
                 if (prefs.getActiveApiKey().isBlank()) {
                     TranscriptStateHolder.setError(getString(R.string.toast_api_key_missing))
                     stopEverything()
@@ -126,7 +131,7 @@ class VoiceTranscriptService : Service() {
                 }
 
                 // Android 14+ WAJIB: Mula foreground service mediaProjection SEBELUM getMediaProjection
-                startForegroundForSource(DpadPrefs.SOURCE_APP_AUDIO)
+                startForegroundForSource(DpadPrefs.SOURCE_APP_AUDIO, engine)
 
                 val pm = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
                 val projection = runCatching { pm.getMediaProjection(resultCode, resultData) }.getOrNull()
@@ -138,7 +143,7 @@ class VoiceTranscriptService : Service() {
 
                 mediaProjection = projection
                 projection.registerCallback(projectionCallback, mainHandler)
-                startAudioPipeline(DpadPrefs.SOURCE_APP_AUDIO, projection = projection)
+                startPipelineForEngine(engine, DpadPrefs.SOURCE_APP_AUDIO, projection = projection)
             }
         }
         return START_NOT_STICKY
@@ -150,8 +155,20 @@ class VoiceTranscriptService : Service() {
         super.onDestroy()
     }
 
-    private fun startForegroundForSource(source: String) {
-        val notif = buildNotification(source)
+    private fun resolveRunnableEngine(source: String): String {
+        val preferred = prefs.resolveEffectiveEngine(source, prefs.transcriptMode)
+        if (preferred == DpadPrefs.ENGINE_SPEECH_RECOGNIZER &&
+            !SpeechRecognizer.isRecognitionAvailable(this)
+        ) {
+            if (prefs.cloudProvider == DpadPrefs.PROVIDER_GEMINI && prefs.geminiApiKey.isNotBlank()) {
+                return DpadPrefs.ENGINE_GEMINI_LIVE
+            }
+        }
+        return preferred
+    }
+
+    private fun startForegroundForSource(source: String, engine: String) {
+        val notif = buildNotification(source, engine)
         val fgsType = when {
             source == DpadPrefs.SOURCE_APP_AUDIO && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q -> {
                 ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION
@@ -164,7 +181,54 @@ class VoiceTranscriptService : Service() {
         ServiceCompat.startForeground(this, NOTIF_ID, notif, fgsType)
     }
 
-    private fun startAudioPipeline(source: String, projection: MediaProjection?) {
+    private fun startPipelineForEngine(
+        engine: String,
+        source: String,
+        projection: MediaProjection?
+    ) {
+        when (engine) {
+            DpadPrefs.ENGINE_SPEECH_RECOGNIZER -> startSpeechRecognizerPipeline(source)
+            DpadPrefs.ENGINE_GEMINI_LIVE -> startGeminiLivePipeline(source, projection)
+            else -> startRestChunkPipeline(source, projection)
+        }
+    }
+
+    private fun startSpeechRecognizerPipeline(source: String) {
+        cleanupAudioAndJobs(keepProjection = false)
+
+        TranscriptStateHolder.setRunning(
+            running = true,
+            source = source,
+            engineLabel = getString(R.string.engine_badge_speech)
+        )
+        TranscriptStateHolder.setStatusDetail(getString(R.string.caption_status_speech_ready))
+
+        val speech = AndroidSpeechEngine(
+            context = this,
+            languageSetting = prefs.speechLanguage,
+            onStatus = { statusText ->
+                TranscriptStateHolder.setStatusDetail(statusText)
+            },
+            onPartialResult = { partial ->
+                TranscriptStateHolder.setLivePartial(partial)
+            },
+            onFinalResult = { finalText ->
+                val committed = TranscriptStateHolder.commitLivePartial(finalText)
+                if (committed.isNotBlank() && prefs.autoCopyTranscript) {
+                    copyToClipboard(committed)
+                }
+            },
+            onFatalError = { errorMsg ->
+                TranscriptStateHolder.setError(errorMsg)
+                stopEverything()
+            }
+        )
+
+        androidSpeechEngine = speech
+        speech.start()
+    }
+
+    private fun startGeminiLivePipeline(source: String, projection: MediaProjection?) {
         cleanupAudioAndJobs(keepProjection = true)
 
         val record = buildAudioRecord(source, projection)
@@ -176,7 +240,83 @@ class VoiceTranscriptService : Service() {
         }
 
         audioRecord = record
-        TranscriptStateHolder.setRunning(true, source)
+        TranscriptStateHolder.setRunning(
+            running = true,
+            source = source,
+            engineLabel = getString(R.string.engine_badge_live)
+        )
+
+        val liveClient = GeminiLiveClient(
+            scope = serviceScope,
+            apiKey = prefs.geminiApiKey,
+            model = prefs.geminiLiveModel,
+            mode = prefs.transcriptMode,
+            onStatus = { statusText ->
+                TranscriptStateHolder.setStatusDetail(statusText)
+            },
+            onPartialDelta = { delta ->
+                val flushed = TranscriptStateHolder.appendLivePartialDelta(delta)
+                if (!flushed.isNullOrBlank() && prefs.autoCopyTranscript) {
+                    copyToClipboard(flushed)
+                }
+            },
+            onTurnCommitted = {
+                val committed = TranscriptStateHolder.commitLivePartial()
+                if (committed.isNotBlank() && prefs.autoCopyTranscript) {
+                    copyToClipboard(committed)
+                }
+            },
+            onError = { errMsg, isFatal ->
+                TranscriptStateHolder.setError(errMsg)
+                if (isFatal) {
+                    stopEverything()
+                }
+            }
+        )
+
+        geminiLiveClient = liveClient
+        liveClient.start()
+
+        captureJob = serviceScope.launch {
+            try {
+                record.startRecording()
+                val frameSamples = SAMPLE_RATE / 10
+                val shortBuf = ShortArray(frameSamples)
+
+                while (isActive) {
+                    val read = record.read(shortBuf, 0, shortBuf.size)
+                    if (read <= 0) continue
+
+                    val pcmBytes = shortsToLittleEndianBytes(shortBuf, read)
+                    liveClient.sendPcm16Audio(pcmBytes)
+                }
+            } catch (_: CancellationException) {
+                // Dihentikan oleh pengguna
+            } catch (e: Exception) {
+                TranscriptStateHolder.setError(
+                    e.localizedMessage?.takeIf { it.isNotBlank() } ?: "Ralat tangkapan audio."
+                )
+            }
+        }
+    }
+
+    private fun startRestChunkPipeline(source: String, projection: MediaProjection?) {
+        cleanupAudioAndJobs(keepProjection = true)
+
+        val record = buildAudioRecord(source, projection)
+        if (record == null || record.state != AudioRecord.STATE_INITIALIZED) {
+            record?.release()
+            TranscriptStateHolder.setError("Gagal memulakan perakam audio sistem.")
+            stopEverything()
+            return
+        }
+
+        audioRecord = record
+        TranscriptStateHolder.setRunning(
+            running = true,
+            source = source,
+            engineLabel = getString(R.string.engine_badge_rest)
+        )
 
         val channel = Channel<ByteArray>(
             capacity = 2,
@@ -215,7 +355,7 @@ class VoiceTranscriptService : Service() {
         captureJob = serviceScope.launch {
             try {
                 record.startRecording()
-                val frameSamples = SAMPLE_RATE / 10 // 100ms frames
+                val frameSamples = SAMPLE_RATE / 10
                 val shortBuf = ShortArray(frameSamples)
                 val segmentBytes = ByteArrayOutputStream()
 
@@ -321,6 +461,12 @@ class VoiceTranscriptService : Service() {
         chunkChannel?.close()
         chunkChannel = null
 
+        androidSpeechEngine?.stop()
+        androidSpeechEngine = null
+
+        geminiLiveClient?.stop()
+        geminiLiveClient = null
+
         runCatching {
             audioRecord?.stop()
         }
@@ -339,6 +485,7 @@ class VoiceTranscriptService : Service() {
     }
 
     private fun stopEverything() {
+        TranscriptStateHolder.commitLivePartial()
         cleanupAudioAndJobs(keepProjection = false)
         TranscriptStateHolder.setRunning(false)
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
@@ -360,6 +507,16 @@ class VoiceTranscriptService : Service() {
             out.write(s and 0xFF)
             out.write((s shr 8) and 0xFF)
         }
+    }
+
+    private fun shortsToLittleEndianBytes(buf: ShortArray, count: Int): ByteArray {
+        val out = ByteArray(count * 2)
+        for (i in 0 until count) {
+            val s = buf[i].toInt()
+            out[i * 2] = (s and 0xFF).toByte()
+            out[i * 2 + 1] = ((s shr 8) and 0xFF).toByte()
+        }
+        return out
     }
 
     private fun copyToClipboard(text: String) {
@@ -390,7 +547,7 @@ class VoiceTranscriptService : Service() {
         notificationManager.createNotificationChannel(channel)
     }
 
-    private fun buildNotification(source: String): Notification {
+    private fun buildNotification(source: String, engine: String): Notification {
         val openIntent = Intent(this, MainActivity::class.java).apply {
             addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         }
@@ -416,10 +573,15 @@ class VoiceTranscriptService : Service() {
         } else {
             getString(R.string.source_mic)
         }
+        val engineTag = when (engine) {
+            DpadPrefs.ENGINE_SPEECH_RECOGNIZER -> getString(R.string.engine_badge_speech)
+            DpadPrefs.ENGINE_GEMINI_LIVE -> getString(R.string.engine_badge_live)
+            else -> getString(R.string.engine_badge_rest)
+        }
 
         return NotificationCompat.Builder(this, CHANNEL_VOICE)
             .setSmallIcon(R.drawable.ic_mic)
-            .setContentTitle(getString(R.string.notif_voice_title, sourceLabel))
+            .setContentTitle(getString(R.string.notif_voice_title, "$sourceLabel • $engineTag"))
             .setContentText(getString(R.string.notif_voice_body))
             .setContentIntent(openPending)
             .setOngoing(true)

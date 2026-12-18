@@ -3,11 +3,12 @@ PANDUAN HANDOFF AI — PROJEK: MuzRC/Dpad (Dpad Android)
 ========================================================================
 Repositori : https://github.com/MuzRC/Dpad
 Branch     : main
-Kemaskini  : 2026-12-18 (Fasa 4 - Transkrip Suara Real-Time API Awan & API Key Dalam App)
+Kemaskini  : 2026-12-18 (Fasa 5 - Transkrip Real-Time Gabungan Gemini Live API WebSocket + Android SpeechRecognizer)
 Penerangan : Aplikasi Remote TV terapung (floating overlay) untuk
              telefon Android bagi mengawal aplikasi Android TV pada
              peranti yang sama, dilengkapi transkrip suara real-time
-             (API awan) dan sari kata terapung.
+             (Gemini Live API WebSocket, Android SpeechRecognizer, &
+             REST segmen) dan sari kata terapung.
 Package ID : com.muzrc.dpad
 Target SDK : 35 (Min SDK: 26; D-Pad rasmi penuh pada Android 13+ / API 33+;
              AudioPlaybackCapture video TV memerlukan Android 10+ / API 29+)
@@ -57,7 +58,9 @@ STRUKTUR FAIL REPOSITORI (tree)
 │           │               │   ├── UpdateManager.kt
 │           │               │   └── UpdateModels.kt
 │           │               └── voice
+│           │                   ├── AndroidSpeechEngine.kt
 │           │                   ├── CloudTranscriber.kt
+│           │                   ├── GeminiLiveClient.kt
 │           │                   ├── MediaProjectionRequestActivity.kt
 │           │                   ├── TranscriptModels.kt
 │           │                   ├── TranscriptStateHolder.kt
@@ -147,7 +150,7 @@ Arahan ini dilarang dipadam.
 ========================================================================
 SEMAKAN PERATURAN 8 (IN-APP MANUAL UPDATER)
 ========================================================================
-- Status Semasa : SIAP DIBINA, DISEMAK & KEKAL UTUH (Fasa 3 & Fasa 4).
+- Status Semasa : SIAP DIBINA, DISEMAK & KEKAL UTUH (Fasa 3, Fasa 4 & Fasa 5).
 - Komponen Pelaksanaan:
   * Butang Update Manual dalam MainActivity ("Semak Kemaskini" ->
     "Muat Turun & Pasang" / "Batal Muat Turun" / "Pasang Sekarang").
@@ -155,8 +158,8 @@ SEMAKAN PERATURAN 8 (IN-APP MANUAL UPDATER)
     sebagai Foreground Service (foregroundServiceType="dataSync")
     dengan PARTIAL_WAKE_LOCK dan WifiLock serta simpanan atomik di
     filesDir/updates/ dan pengesahan integriti APK.
-  * Auto-Install & Anti-Freeze (Dikemaskini Fasa 4):
-    - DpadAccessibilityService.isOverlayCurrentlyVisible kini menyemak
+  * Auto-Install & Anti-Freeze:
+    - DpadAccessibilityService.isOverlayCurrentlyVisible menyemak
       KEDUA-DUA remote overlay dan live caption overlay, dan
       setOverlayEnabled(false) turut menghentikan serta menyorok
       FloatingCaptionOverlay sebelum PackageInstaller dilancarkan
@@ -178,33 +181,47 @@ REKOD STATUS KERJA
 - Fasa 3: Melengkapkan UI Tetapan, Pemilih App TV (AppPickerDialog),
   dan In-App Manual Updater anti-freeze (UpdateModels, UpdateManager,
   UpdateDownloadService).
-- Fasa 4: Menambah Transkrip Suara Real-Time (API Awan) & Pengurusan
-  API Key Dalam App:
-  * Tempat letak API Key secara selamat (disimpan secara tempatan pada
-    peranti sahaja, input bertopeng kata laluan, tiada hardcode dalam
-    repo awam) bersama pilihan penyedia Gemini API & Groq Whisper,
-    medan nama model boleh ubah, dan butang "Uji Sambungan".
-  * CloudTranscriber.kt (enjin REST tulen tanpa pustaka tambahan:
-    pengekod WAV 16kHz PCM, Gemini generateContent dengan mod Transkrip
-    Asal atau Terjemah ke BM, dan Groq Whisper multipart).
-  * VoiceTranscriptService.kt (Foreground Service dengan jenis dinamik
-    microphone / mediaProjection mematuhi Android 14+, sokongan sumber
-    Mikrofon dan AudioPlaybackCapture Audio Video App TV, pengesan
-    suara pintar VAD + segmen boleh laras 2-8 saat, salin automatik ke
-    papan keratan).
-  * MediaProjectionRequestActivity.kt (jambatan izin telus untuk
-    RECORD_AUDIO, POST_NOTIFICATIONS & MediaProjection dari overlay).
-  * FloatingCaptionOverlay.kt & overlay_live_caption.xml (bar sari kata
-    terapung boleh seret, saiz fon boleh laras 12-24sp, butang Salin,
-    Kosongkan & Henti).
-  * Butang Mikrofon pantas (btnVoice) pada kepala remote terapung yang
-    bertukar warna bila aktif.
+- Fasa 4: Menambah Transkrip Suara API Awan (REST Segmen) & Pengurusan
+  API Key Dalam App (CloudTranscriber, VoiceTranscriptService,
+  MediaProjectionRequestActivity, FloatingCaptionOverlay).
+- Fasa 5: Menaik taraf kepada Transkrip Real-Time Sebenar (Gabungan
+  Gemini Live API WebSocket + Android SpeechRecognizer):
+  * Menambah OkHttp 4.12.0 dalam app/build.gradle.kts dan blok
+    <queries> android.speech.RecognitionService dalam AndroidManifest.xml
+    untuk sokongan penuh Android 11–15.
+  * GeminiLiveClient.kt: Klien WebSocket Gemini Live API
+    (BidiGenerateContent v1beta) dengan strim PCM 16kHz 100ms berterusan,
+    sokongan bingkai teks & binari, inputAudioTranscription dan
+    outputAudioTranscription (untuk model native-audio & model teks),
+    mod Transkrip Asal serta Terjemah ke BM, perlindungan backpressure
+    rangkaian, pengendalian goAway & auto-reconnect senyap pada minit ke-9,
+    serta fungsi ujian jabat tangan (testHandshake).
+  * AndroidSpeechEngine.kt: Enjin Android SpeechRecognizer khusus
+    Mikrofon (~0.2s perkataan demi perkataan, percuma tanpa kuota API)
+    dengan auto-restart berterusan pada jeda/senyap, pilihan bahasa
+    Auto / Melayu / English, dan pemulihan ralat selamat pada Main Thread.
+  * VoiceTranscriptService.kt: Penghalaan 3 enjin automatik
+    (Android SpeechRecognizer, Gemini Live WebSocket, dan REST Segmen
+    Fasa 4 sebagai sandaran) dengan pematuhan Foreground Service
+    microphone / mediaProjection Android 14+.
+  * TranscriptModels.kt, TranscriptStateHolder.kt &
+    FloatingCaptionOverlay.kt: Sokongan teks livePartial berwarna aksen
+    yang mengalir secara langsung sebelum dikunci ke sejarah transkrip,
+    lencana status enjin (LIVE / SPEECH / REST), dan salin teks penuh.
+  * DpadPrefs.kt, MainActivity.kt, activity_main.xml & strings.xml:
+    Pemilih Enjin Real-Time (Auto Gabung / Gemini Live WS / Android
+    Speech / REST Segmen), medan Model Gemini Live boleh ubah, pemilih
+    bahasa Android Speech, ujian sambungan Live WebSocket, dan izin mula
+    mod SpeechRecognizer tanpa wajib API Key.
 
 [2] SEDANG DILAKSANAKAN
-- Menunggu binaan APK Fasa 4 daripada GitHub Actions dan ujian lapangan
-  untuk ciri API Key, ujian sambungan, serta transkrip mikrofon/audio TV.
+- Menunggu push Fasa 5 ke GitHub, binaan APK GitHub Actions, dan ujian
+  lapangan bagi strim real-time Gemini Live WebSocket (Audio Video TV &
+  Terjemah ke BM) serta Android SpeechRecognizer (Mikrofon).
 
 [3] DALAM PERANCANGAN
-- Penambahbaikan lanjutan jika diperlukan selepas ujian pengguna
-  (contohnya sokongan suntikan teks terus ke kotak carian app TV atau
-  arahan suara untuk mengawal D-Pad).
+- Semak DpadAccessibilityService.kt (butang btnVoice pada remote
+  terapung) jika pengguna mahu mula mod Android SpeechRecognizer dari
+  overlay tanpa menyimpan sebarang API Key.
+- Penambahbaikan lanjutan selepas ujian pengguna (contohnya suntikan
+  teks terus ke kotak carian app TV atau arahan suara kawalan D-Pad).
