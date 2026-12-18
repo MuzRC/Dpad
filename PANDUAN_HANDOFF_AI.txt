@@ -1,0 +1,86 @@
+========================================================================
+PANDUAN HANDOFF AI — PROJEK: MuzRC/Dpad (Dpad Android)
+========================================================================
+Repositori : https://github.com/MuzRC/Dpad
+Branch     : main
+Kemaskini  : 2026-12-18 (Fasa 0 - Setup Handoff)
+Penerangan : Aplikasi Remote TV terapung (floating overlay) untuk
+             telefon Android bagi mengawal aplikasi Android TV pada
+             peranti yang sama.
+
+GitHub Actions Secrets Sedia Ada:
+- GEMINI_API_KEY
+- KEY_ALIAS
+- KEY_PASSWORD
+- KEYSTORE_BASE64
+- STORE_PASSWORD
+
+========================================================================
+[DIKUNCI — DILARANG DIPADAM ATAU DIUBAH OLEH AI KECUALI JIKA ADA FAIL
+YANG DITAMBAH, DIPADAM, ATAU DIUBAH]
+STRUKTUR FAIL REPOSITORI (tree)
+========================================================================
+.
+├── PANDUAN_HANDOFF_AI.txt
+└── README.md
+
+========================================================================
+PERATURAN WAJIB AI (ARAHAN INI DILARANG DIPADAM)
+========================================================================
+1. Jana kod penuh untuk fail yang perlu diperbaiki dan simpan ke dalam
+   folder zip sekali dengan laluan fail.
+
+2. Hanya bagi link download zip dalam chat dan jangan tunjuk kod. Fail
+   panduan AI teks (PANDUAN_HANDOFF_AI.txt) juga perlu dikemaskini
+   setiap kali fail zip dijana.
+
+3. Jangan jana kod tanpa arahan.
+
+4. Bagi arahan termux git pull, rebase dan git push supaya tiada error
+   masa push fail melalui termux.
+
+5. Sentiasa semak fail yang diperlukan dan minta pengguna bagi fail
+   jika tiada dengan memberikan arahan termux salin fail ke folder
+   download telefon.
+
+6. Jika kerja jana fail terlalu panjang sentiasa guna cara jana berfasa
+   dan maklumkan kepada pengguna, semasa kerja berfasa jangan jana fail
+   dari fasa sebelumnya kecuali jika ada fail perlu diubah.
+
+7. Sentiasa rekod senarai kerja yang sdh dilaksanakan, yang sedang
+   dilaksanakan dan yang dalam perancangan untuk dilaksanakan.
+
+8. Semak jika app aq ada butang update manual dalam app yang download
+   update terus menerus walau skrin off dan auto install update selepas
+   download dan elakkan install freeze.
+
+Arahan ini dilarang dipadam.
+
+========================================================================
+REKOD STATUS KERJA
+========================================================================
+
+[1] SUDAH DILAKSANAKAN
+- Mencipta repositori GitHub MuzRC/Dpad (branch main, README.md).
+- Menetapkan semua GitHub Actions Secrets (GEMINI_API_KEY, KEY_ALIAS,
+  KEY_PASSWORD, KEYSTORE_BASE64, STORE_PASSWORD).
+- Menerima templat rujukan CI/CD (android-release.yml.txt).
+- Menjana fail PANDUAN_HANDOFF_AI.txt (Fasa 0) dengan struktur tree
+  terkunci dan semua peraturan handoff.
+
+[2] SEDANG DILAKSANAKAN
+- Menunggu arahan pengguna untuk memulakan Fasa 1 (Setup projek Android
+  & workflow GitHub Actions).
+
+[3] DALAM PERANCANGAN
+- Fasa 1: Struktur asas projek Android Kotlin + Gradle +
+          .github/workflows/android-release.yml (disesuaikan untuk
+          MuzRC/Dpad daripada templat pengguna).
+- Fasa 2: AccessibilityService (GLOBAL_ACTION_DPAD_UP/DOWN/LEFT/RIGHT/
+          CENTER, BACK, HOME), Floating Overlay Remote TV (D-Pad, OK,
+          long-press auto-repeat, mod bubble/sorok, seret posisi, laras
+          opacity & saiz, Volume via AudioManager) & Quick Settings Tile.
+- Fasa 3: UI Tetapan (MainActivity), pilihan auto-muncul ikut app TV,
+          serta ciri Butang Update Manual dalam app (muat turun
+          berterusan walau skrin off, auto-install selepas muat turun,
+          elak install freeze, integrasi version.json GitHub).
